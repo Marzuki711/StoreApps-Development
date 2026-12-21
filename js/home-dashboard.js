@@ -10,6 +10,8 @@
 let homeSalesDate = "";
 let homeSalesStores = [];
 let homeSalesDashboardInitialized = false;
+/* Guards against an older, slower response overwriting a newer date. */
+let homeLoadToken = 0;
 
 function homeCurrentUser(){
     try{
@@ -108,10 +110,16 @@ function homeWeeklyApsdFromResponses(responses,totalStores){
     };
 }
 
+function homeShortDate(iso){
+    const p = String(iso || "").split("-").map(Number);
+    if(p.length !== 3 || p.some(Number.isNaN)) return "—";
+    return new Date(p[0], p[1]-1, p[2]).toLocaleDateString("en-GB",{ day:"numeric", month:"short" });
+}
+
 function homeSetWeeklyApsdPeriod(id,startISO,endISO){
     homeSetText(
         id,
-        homeDisplayDate(startISO) + " – " + homeDisplayDate(endISO)
+        homeShortDate(startISO) + " – " + homeShortDate(endISO)
     );
 }
 
@@ -245,22 +253,35 @@ function homeSetText(id,value){
 }
 
 function homeSetLoading(show){
-    /* LOCK: Home dashboard is read-only; do not show loading on navigation. */
-    return;
+    /* Non-blocking: dims the figures and spins the refresh icon.
+       (The full-screen overlay is reserved for database writes.) */
+    const content = document.getElementById("homeSalesDashboard");
+    const refresh = document.getElementById("homeRefreshSales");
 
-    const el = document.getElementById("homeSalesLoading");
-
-    if(el){
-        el.style.display = show ? "flex" : "none";
-
-        if(typeof startStoreAppsLoadingProgress === "function"){
-            if(show){
-                startStoreAppsLoadingProgress(el);
-            }else{
-                stopStoreAppsLoadingProgress(el);
-            }
-        }
+    if(content){
+        content.classList.toggle("is-loading", !!show);
+        content.setAttribute("aria-busy", show ? "true" : "false");
     }
+
+    if(refresh){
+        refresh.classList.toggle("is-spinning", !!show);
+        refresh.disabled = !!show;
+    }
+}
+
+function homeEscape(value){
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+    }[c]));
+}
+
+function homeTitleCase(name){
+    const value = String(name || "").trim();
+    /* Names stored in CAPITALS read as shouting in a greeting. */
+    if(value && value === value.toUpperCase()){
+        return value.toLowerCase().replace(/(^|[\s'\-\/])([a-z])/g, (m,p,c)=>p+c.toUpperCase());
+    }
+    return value;
 }
 
 function homeSetGreeting(){
@@ -285,7 +306,7 @@ function homeSetGreeting(){
     const el = document.querySelector("[data-home-greeting]");
 
     if(el){
-        el.textContent = part + ", " + name;
+        el.textContent = part + ", " + homeTitleCase(name);
     }
 }
 
@@ -331,7 +352,9 @@ function homeResetDashboard(){
         homeBudgetCaption:"0.00% of Budget Achieved",
 
         homeTotalRecord:"0",
-        homeBusinessDate:"—"
+        homeBusinessDate:"—",
+        homeTotalStoresBottom:"0",
+        homeApsdBudgetBottom:"0.00"
     };
 
     Object.keys(values).forEach(id=>{
@@ -342,8 +365,7 @@ function homeResetDashboard(){
     const budget = document.getElementById("homeBudgetBar");
 
     if(donut){
-        donut.style.background =
-            "conic-gradient(#C1121F 0deg,#E5E7EB 0deg 360deg)";
+        donut.style.setProperty("--pct", "0deg");
     }
 
     if(budget){
@@ -443,21 +465,22 @@ function homeRenderMtdStorePerformance(records, selectedDate){
         const numeric=Number(variance);
         const status=Number.isFinite(numeric) ? (numeric<0 ? "Not Achieved" : "Achieved") : "";
         const statusClass=numeric<0 ? "is-not-achieved" : "is-achieved";
+        if(!status) return "";
         return `<span class="sa-mtd-status ${statusClass}">${status}</span>`;
     };
 
     const renderVariance=(variance)=>{
         const numeric=Number(variance)||0;
         const varianceClass=numeric<0 ? "is-negative" : "is-positive";
-        return `<td class="sa-mtd-number ${varianceClass}">${homeMoney(numeric)}</td>`;
+        return `<td class="sa-mtd-number ${varianceClass}">${numeric>0?"+":""}${homeMoney(numeric)}</td>`;
     };
 
     const dataRows=rows.map(row=>{
         const variance=Number(row.variance);
         return `
             <tr>
-                <td class="sa-mtd-unit">${String(row.storeNo||"")}</td>
-                <td>${String(row.storeName||"")}</td>
+                <td class="sa-mtd-unit">${homeEscape(row.storeNo)}</td>
+                <td>${homeEscape(row.storeName)}</td>
                 <td class="sa-mtd-number">${homeMoney(row.mtdSales)}</td>
                 <td class="sa-mtd-number">${Number(row.customer||0).toLocaleString("en-US")}</td>
                 <td class="sa-mtd-number">${homeMoney(row.apsdSales)}</td>
@@ -495,10 +518,10 @@ function homeRenderMtdStorePerformance(records, selectedDate){
 
 async function homeLoadMtdStorePerformance(selectedDate, username, role){
     const section=document.getElementById("homeMtdStorePerformance");
-    const body=document.getElementById("homeMtdStoreBody");
-    if(section) section.style.display="none";
-    if(body) body.innerHTML="";
-    if(!selectedDate || !Array.isArray(homeSalesStores) || !homeSalesStores.length) return;
+    if(!selectedDate || !Array.isArray(homeSalesStores) || !homeSalesStores.length){
+        if(section) section.style.display="none";
+        return;
+    }
 
     const dates=homeMtdDates(selectedDate);
     if(!dates.length) return;
@@ -506,6 +529,9 @@ async function homeLoadMtdStorePerformance(selectedDate, username, role){
     const responses=await Promise.all(
         dates.map(date=>callDailySalesAPI("getDailySalesList",{username,role,date}))
     );
+
+    /* A newer date was selected while this was loading. */
+    if(selectedDate !== homeSalesDate) return;
 
     const salesByStore=new Map();
     const customerByStore=new Map();
@@ -566,6 +592,8 @@ async function loadHomeSalesDashboard(dateOverride=""){
     homeSetDashboardDate(homeSalesDate);
     homeSetGreeting();
     homeSetLoading(true);
+
+    const loadToken = ++homeLoadToken;
 
     try{
 
@@ -629,6 +657,10 @@ async function loadHomeSalesDashboard(dateOverride=""){
             Promise.all(lastWeekRequests)
 
         ]);
+
+        if(loadToken !== homeLoadToken){
+            return true;
+        }
 
         if(!storeResponse || !storeResponse.status){
             throw new Error(
@@ -999,13 +1031,26 @@ async function loadHomeSalesDashboard(dateOverride=""){
             );
 
         if(donut){
-            donut.style.background =
-                "conic-gradient(" +
-                "#C1121F 0deg " +
-                degrees +
-                "deg,#E5E7EB " +
-                degrees +
-                "deg 360deg)";
+            donut.style.setProperty("--pct", degrees + "deg");
+        }
+
+        /*
+         * META STRIP (previously never populated — the inline script in
+         * home.html that was meant to fill it never ran, because scripts
+         * inserted with innerHTML are not executed).
+         */
+        homeSetText("homeBusinessDate", homeDisplayDate(homeSalesDate));
+        homeSetText("homeTotalRecord", homeNumber(totalRecord));
+        homeSetText("homeTotalStoresBottom", homeNumber(totalStores));
+        homeSetText("homeApsdBudgetBottom", homeMoney(apsdBudget));
+
+        const updated = document.getElementById("homeUpdatedAt");
+        if(updated){
+            updated.hidden = false;
+            homeSetText(
+                "homeUpdatedTime",
+                new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})
+            );
         }
 
         /*
@@ -1025,6 +1070,8 @@ async function loadHomeSalesDashboard(dateOverride=""){
                     ),
                     100
                 ) + "%";
+
+            budgetBar.classList.toggle("is-achieved", budgetPerformance >= 100);
         }
 
         // ADDITIVE ONLY: MTD store performance list.
@@ -1054,7 +1101,9 @@ async function loadHomeSalesDashboard(dateOverride=""){
 
     }finally{
 
-        homeSetLoading(false);
+        if(loadToken === homeLoadToken){
+            homeSetLoading(false);
+        }
 
     }
 }
@@ -1186,21 +1235,12 @@ async function initHomeSalesDashboard(){
 
                 homeSalesDate = selectedDate;
 
-                /* LOCK: Dashboard navigation stays loading-free.
-                   Only an explicit Refresh requests fresh data. */
-                if(typeof showLoading === "function"){
-                    showLoading();
+                /* Explicit refresh always fetches fresh data. */
+                if(typeof dsClearApiCache === "function"){
+                    dsClearApiCache();
                 }
 
-                try{
-                    await loadHomeSalesDashboard(
-                        selectedDate
-                    );
-                }finally{
-                    if(typeof hideLoading === "function"){
-                        hideLoading();
-                    }
-                }
+                await loadHomeSalesDashboard(selectedDate);
             }
         );
 

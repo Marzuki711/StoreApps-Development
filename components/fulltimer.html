@@ -1,361 +1,159 @@
-<div id="fullTimerForm"
-     class="card"
-     style="display:none;">
-
-<h2 style="margin-bottom:20px;">FULL TIMER CLAIM</h2>
-
-<div class="row">
-
-<div class="col-6">
-
-<label>Unit</label>
-
-<input
-type="text"
-id="ft_unit"
-class="form-control"
-data-required="true"
-data-label="Unit"
-maxlength="4"
-inputmode="numeric"
-pattern="[0-9]*">
-
-</div>
-
-<div class="col-6">
-
-<label>Employee ID</label>
-
-<div class="search-box">
-
-<input
-type="text"
-id="ft_employeeId"
-class="form-control search-input"
-data-required="true"
-data-label="Employee ID"
-maxlength="8"
-inputmode="numeric"
-pattern="[0-9]*"
-placeholder="Enter Employee ID">
-
-<button
-type="button"
-id="btnSearchFT"
-class="search-icon">
-
-<i class="fa-solid fa-magnifying-glass"></i>
-
-</button>
-
-</div>
-
-</div>
-
-<div class="row">
-
-<div class="col-6">
-
-<label>Employee Name</label>
-
-<input
-type="text"
-id="ft_employeeName"
-class="form-control"
-data-required="true"
-data-label="Employee Name">
-
-</div>
-
-<div class="col-6">
-
-<label>Position</label>
-
-<select id="ft_position" class="form-control" data-required="true" data-label="Position">
-
-    <option value="">Select Position</option>
-
-    <option value="Sm">Store Manager (SM)</option>
-
-    <option value="Asm">Assistant Store Manager (ASM)</option>
-
-    <option value="Sc">Store Crew (SC)</option>
-
-    <option value="Sv1">Supervisor 1 (SV1)</option>
-
-    <option value="Sv2">Supervisor 2 (SV2)</option>
-
-    <option value="Asv">Assistant Supervisor (ASV)</option>
-
-    <option value="Cm">Crew Member (CM)</option>
-
-    <option value="Fc">Foreign Crew (FC)</option>
-
-</select>
-
-</div>
-
-</div>
-
-<div class="row">
-
-<div class="col-4">
-
-<label>Actual Date</label>
-
-<input
-type="date"
-id="ft_actualDate"
-class="form-control"
-data-required="true"
-data-label="Actual Date">
-
-</div>
-
-<div class="col-4">
-
-<label>First In</label>
-
-<input
-type="time"
-id="ft_firstIn"
-class="form-control"
-data-required="true"
-data-label="First In">
-
-</div>
-
-<div class="col-4">
-
-<label>Last Out</label>
-
-<input
-type="time"
-id="ft_lastOut"
-class="form-control"
-data-required="true"
-data-label="Last Out">
-
-</div>
-
-</div>
-
-<div class="row">
-
-<div class="col-4">
-
-<label>Work Hours</label>
-
-<input
-type="text"
-id="ft_workHours"
-class="form-control"
-readonly>
-
-</div>
-
-<div class="col-4">
-
-<label>App Work Hours</label>
-
-<input
-type="text"
-id="ft_appHours"
-class="form-control"
-readonly>
-
-</div>
-
-<div class="col-4">
-
-<label>Approved OT</label>
-
-<input
-type="text"
-id="ft_approvedOT"
-class="form-control"
-readonly>
-
-</div>
-
-</div>
-
-<div class="row">
-
-<div class="col-4">
-
-<label>Public Holiday</label>
-
-<select
-id="ft_publicHoliday"
-class="form-control"
-data-required="true"
-data-label="Public Holiday">
-
-<option value="">Select</option>
-<option>Yes</option>
-<option>No</option>
-
-</select>
-
-</div>
-
-<div class="col-4">
-
-<label>Rest Day</label>
-
-<select
-id="ft_restDay"
-class="form-control"
-data-required="true"
-data-label="Rest Day">
-
-<option value="">Select</option>
-<option>Yes</option>
-<option>No</option>
-
-</select>
-
-</div>
-
-<div class="col-4">
-
-<label>Night Shift</label>
-
-<select
-id="ft_nightShift"
-class="form-control"
-data-required="true"
-data-label="Night Shift">
-
-<option value="">Select</option>
-<option>Yes</option>
-<option>No</option>
-
-</select>
-
-</div>
-
-</div>
-
-<div class="row">
-
-<div class="col-6">
-
-<label>Reason</label>
-
-<select id="ft_reason" class="form-control" data-required="true" data-label="Reason">
-
-    <option value="">Please Select..</option>
-
-    <option value="Ot Capped">Ot Capped</option>
-
-    <option value="Sistem/Device Malfunction">
-        Sistem/Device Malfunction (Please Provide Report Number at the Column "O")
-    </option>
-
-</select>
-
-</div>
-
-<div class="col-6">
-
-<label>Report Number</label>
-
-<input
-type="text"
-id="ft_reportNo"
-class="form-control"
-data-required="true"
-data-label="Report Number">
-
-</div>
-
-</div>
-
-<div class="row">
-
-    <div class="col-7">
-
-        <label>Reason For Overtime</label>
-
-        <select
-            id="ft_reasonOT"
-            class="form-control"
-            data-required="true"
-            data-label="Reason For Overtime">
-
-            <option value="">Please Select..</option>
-
-            <option value="Absence / any leaves (EL,UPL, MC etc) - no replacement available">
-                Absence / any leaves (EL,UPL, MC etc) - no replacement available
-            </option>
-
-            <option value="Unfilled vacancy / resignation / suspension gap">
-                Unfilled vacancy / resignation / suspension gap
-            </option>
-
-            <option value="Cover other store">
-                Cover other store
-            </option>
-
-            <option value="Event and unplanned footfall spike">
-                Event and unplanned footfall spike
-            </option>
-
-            <option value="Security incident / emergency on-site">
-                Security incident / emergency on-site
-            </option>
-
-        </select>
-
+<div id="fullTimerForm" class="card ot-form" style="display:none;">
+
+    <div class="form-section">
+        <div class="form-section-head">
+            <span class="form-step">1</span>
+            <div><h3>Employee</h3><p>Search by Employee ID to fill in the details.</p></div>
+        </div>
+
+        <div class="row">
+            <div class="col-6">
+                <label for="ft_employeeId">Employee ID</label>
+                <div class="search-box">
+                    <input type="text" id="ft_employeeId" class="form-control search-input" data-required="true" data-label="Employee ID" maxlength="8" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 00012345" autocomplete="off">
+                    <button type="button" id="btnSearchFT" class="search-icon" aria-label="Search employee">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="col-6">
+                <label for="ft_unit">Unit</label>
+                <input type="text" id="ft_unit" class="form-control" data-required="true" data-label="Unit" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="Store unit">
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-6">
+                <label for="ft_employeeName">Employee Name</label>
+                <input type="text" id="ft_employeeName" class="form-control" data-required="true" data-label="Employee Name" placeholder="Filled after search">
+            </div>
+            <div class="col-6">
+                <label for="ft_position">Position</label>
+                <select id="ft_position" class="form-control" data-required="true" data-label="Position">
+                    <option value="">Select Position</option>
+                    <option value="Sm">Store Manager (SM)</option>
+                    <option value="Asm">Assistant Store Manager (ASM)</option>
+                    <option value="Sc">Store Crew (SC)</option>
+                    <option value="Sv1">Supervisor 1 (SV1)</option>
+                    <option value="Sv2">Supervisor 2 (SV2)</option>
+                    <option value="Asv">Assistant Supervisor (ASV)</option>
+                    <option value="Cm">Crew Member (CM)</option>
+                    <option value="Fc">Foreign Crew (FC)</option>
+                </select>
+            </div>
+        </div>
     </div>
 
-    <div class="col-5">
+    <div class="form-section">
+        <div class="form-section-head">
+            <span class="form-step">2</span>
+            <div><h3>Attendance</h3><p>Overnight shifts are handled automatically.</p></div>
+        </div>
 
-        <label>Remark</label>
+        <div class="row">
+            <div class="col-4">
+                <label for="ft_actualDate">Actual Date</label>
+                <input type="date" id="ft_actualDate" class="form-control" data-required="true" data-label="Actual Date">
+            </div>
+            <div class="col-4">
+                <label for="ft_firstIn">First In</label>
+                <input type="time" id="ft_firstIn" class="form-control" data-required="true" data-label="First In">
+            </div>
+            <div class="col-4">
+                <label for="ft_lastOut">Last Out</label>
+                <input type="time" id="ft_lastOut" class="form-control" data-required="true" data-label="Last Out">
+            </div>
+        </div>
 
-        <textarea
-            id="ft_remark"
-            rows="3"
-            class="form-control"></textarea>
-
+        <div class="calc-grid">
+            <div class="calc-tile">
+                <label for="ft_workHours">Work Hours</label>
+                <input type="text" id="ft_workHours" class="form-control" readonly placeholder="—">
+            </div>
+            <div class="calc-tile">
+                <label for="ft_appHours">App Work Hours</label>
+                <input type="text" id="ft_appHours" class="form-control" readonly placeholder="—">
+            </div>
+            <div class="calc-tile is-highlight">
+                <label for="ft_approvedOT">Approved OT</label>
+                <input type="text" id="ft_approvedOT" class="form-control" readonly placeholder="—">
+            </div>
+        </div>
     </div>
 
-</div>
+    <div class="form-section">
+        <div class="form-section-head">
+            <span class="form-step">3</span>
+            <div><h3>Claim details</h3><p>Report Number is only needed for a system/device malfunction.</p></div>
+        </div>
 
-<div class="row mt-4">
+        <div class="row">
+            <div class="col-4">
+                <label for="ft_publicHoliday">Public Holiday</label>
+                <select id="ft_publicHoliday" class="form-control" data-required="true" data-label="Public Holiday">
+                    <option value="">Select</option>
+                    <option>Yes</option>
+                    <option>No</option>
+                </select>
+            </div>
+            <div class="col-4">
+                <label for="ft_restDay">Rest Day</label>
+                <select id="ft_restDay" class="form-control" data-required="true" data-label="Rest Day">
+                    <option value="">Select</option>
+                    <option>Yes</option>
+                    <option>No</option>
+                </select>
+            </div>
+            <div class="col-4">
+                <label for="ft_nightShift">Night Shift</label>
+                <select id="ft_nightShift" class="form-control" data-required="true" data-label="Night Shift">
+                    <option value="">Select</option>
+                    <option>Yes</option>
+                    <option>No</option>
+                </select>
+            </div>
+        </div>
 
-<div class="col-6">
+        <div class="row">
+            <div class="col-6">
+                <label for="ft_reason">Reason</label>
+                <select id="ft_reason" class="form-control" data-required="true" data-label="Reason">
+                    <option value="">Please Select..</option>
+                    <option value="Ot Capped">Ot Capped</option>
+                    <option value="Sistem/Device Malfunction">Sistem/Device Malfunction (Please Provide Report Number at the Column "O")</option>
+                </select>
+            </div>
+            <div class="col-6">
+                <label for="ft_reportNo">Report Number</label>
+                <input type="text" id="ft_reportNo" class="form-control" data-required="true" data-label="Report Number">
+            </div>
+        </div>
 
-<button
+        <div class="row">
+            <div class="col-12">
+                <label for="ft_reasonOT">Reason For Overtime</label>
+                <select id="ft_reasonOT" class="form-control" data-required="true" data-label="Reason For Overtime">
+                    <option value="">Please Select..</option>
+                    <option value="Absence / any leaves (EL,UPL, MC etc) - no replacement available">Absence / any leaves (EL,UPL, MC etc) - no replacement available</option>
+                    <option value="Unfilled vacancy / resignation / suspension gap">Unfilled vacancy / resignation / suspension gap</option>
+                    <option value="Cover other store">Cover other store</option>
+                    <option value="Event and unplanned footfall spike">Event and unplanned footfall spike</option>
+                    <option value="Security incident / emergency on-site">Security incident / emergency on-site</option>
+                </select>
+            </div>
+        </div>
 
-id="btnSaveFT"
+        <div class="row">
+            <div class="col-12">
+                <label for="ft_remark">Remark <span class="optional">optional</span></label>
+                <textarea id="ft_remark" rows="3" class="form-control" placeholder="Anything the approver should know"></textarea>
+            </div>
+        </div>
+    </div>
 
-class="btn btn-success">
-
-SAVE
-
-</button>
-
-</div>
-
-<div class="col-6">
-
-<button
-
-id="btnResetFT"
-
-type="button"
-
-class="btn btn-secondary">
-
-RESET
-
-</button>
-
-</div>
-
-</div>
+    <div class="form-actions">
+        <button id="btnResetFT" type="button" class="btn btn-secondary"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+        <button id="btnSaveFT" type="button" class="btn btn-success"><i class="fa-solid fa-floppy-disk"></i> Save Claim</button>
+    </div>
 
 </div>

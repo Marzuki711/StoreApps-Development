@@ -1,0 +1,144 @@
+<section id="userManagementModule" class="um-page" data-permission="user_management">
+
+  <div class="page-head">
+    <div>
+      <div class="page-eyebrow">System Administration</div>
+      <h1 class="page-title">User Management</h1>
+      <p class="page-sub">Add, edit and manage Store Apps users and what each of them can access.</p>
+    </div>
+    <div class="page-actions">
+      <button class="btn-ghost" id="umRefresh" type="button" onclick="umLoadUsers()" title="Reload users">
+        <i class="fa-solid fa-rotate"></i><span>Refresh</span>
+      </button>
+      <button class="btn-primary" id="btnAddUser" type="button">
+        <i class="fa-solid fa-user-plus"></i><span>Add User</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-tile"><span class="stat-icon"><i class="fa-solid fa-users"></i></span><div><small>Total users</small><strong id="umStatTotal">—</strong></div></div>
+    <div class="stat-tile is-green"><span class="stat-icon"><i class="fa-solid fa-user-check"></i></span><div><small>Active</small><strong id="umStatActive">—</strong></div></div>
+    <div class="stat-tile is-slate"><span class="stat-icon"><i class="fa-solid fa-user-slash"></i></span><div><small>Disabled</small><strong id="umStatDisabled">—</strong></div></div>
+    <div class="stat-tile is-red"><span class="stat-icon"><i class="fa-solid fa-user-shield"></i></span><div><small>Administrators</small><strong id="umStatAdmins">—</strong></div></div>
+  </div>
+
+  <div class="panel">
+    <div class="um-toolbar">
+      <div class="um-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input id="umSearch" type="search" placeholder="Search by name, username, employee ID or role" aria-label="Search users">
+      </div>
+      <div class="um-count" id="umCount">0 Users</div>
+    </div>
+
+    <div class="um-table-wrap">
+      <table class="um-table">
+        <thead>
+          <tr>
+            <th>Employee ID</th>
+            <th>User</th>
+            <th>Username</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Last Login</th>
+            <th class="um-action-col"><span class="visually-hidden">Action</span></th>
+          </tr>
+        </thead>
+        <tbody id="umUserTableBody">
+          <tr><td colspan="7" class="um-empty">Loading users…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="umUserModal" class="um-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="umModalTitle">
+    <div class="um-modal-card">
+      <div class="um-modal-head">
+        <div>
+          <div class="page-eyebrow">User Account</div>
+          <h2 id="umModalTitle">Add User</h2>
+        </div>
+        <button id="umCloseModal" class="um-icon-btn" type="button" aria-label="Close">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="umUserForm" autocomplete="off">
+        <input type="hidden" id="umMode" value="add">
+
+        <div class="um-grid">
+          <label>
+            Employee ID
+            <input id="umEmployeeId" required maxlength="30" inputmode="numeric">
+          </label>
+
+          <label>
+            Full Name
+            <input id="umFullName" required>
+          </label>
+
+          <label>
+            Email
+            <input id="umEmail" type="email" placeholder="name@company.com">
+          </label>
+
+          <label>
+            Username
+            <input id="umUsername" required maxlength="50" autocapitalize="off" spellcheck="false">
+          </label>
+
+          <label>
+            Password
+            <div class="um-password">
+              <input id="umPassword" type="password" placeholder="Required for new user" autocomplete="new-password">
+              <button type="button" class="um-eye" data-target="umPassword" aria-label="Show password">
+                <i class="fa-solid fa-eye"></i>
+              </button>
+            </div>
+            <small id="umPasswordHint">Minimum 6 characters for a new user.</small>
+          </label>
+
+          <label>
+            Role
+            <select id="umRole">
+              <option value="User">User</option>
+              <option value="admin">Admin</option>
+            </select>
+          </label>
+
+          <label>
+            Status
+            <select id="umStatus">
+              <option value="Active">Active</option>
+              <option value="Disabled">Disabled</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="um-permission-box">
+          <div class="um-permission-head">
+            <div>
+              <h3>Module Permissions</h3>
+              <p>Admins automatically receive full access.</p>
+            </div>
+            <div class="um-permission-actions">
+              <button type="button" id="umSelectAll">Select all</button>
+              <button type="button" id="umClearAll">Clear all</button>
+            </div>
+          </div>
+          <div id="umPermissionGrid" class="um-permission-grid">
+            <div class="um-empty">Loading permissions…</div>
+          </div>
+        </div>
+
+        <div class="um-form-actions">
+          <button type="button" class="btn-ghost" id="umCancel">Cancel</button>
+          <button type="submit" class="btn-primary" id="umSaveUser">
+            <i class="fa-solid fa-floppy-disk"></i> Save User
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>

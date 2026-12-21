@@ -1,70 +1,100 @@
+/*************************************************
+ * STORE APPS
+ * save.js — Save Manual OT claims
+ *
+ * v2.0 fixes
+ * - Double-tapping SAVE could submit the same claim twice; the button is
+ *   now locked while a save is running.
+ * - showError(result.message) crashed / showed "undefined" when the
+ *   server returned no message.
+ * - Offline saves are blocked with a clear message instead of a timeout.
+ * The payload sent to the backend is unchanged.
+ *************************************************/
+
+let otSaveInFlight = false;
+
+function otVal(id){
+    const el = document.getElementById(id);
+    return el ? String(el.value || "").trim() : "";
+}
+
+async function submitOTClaim(formId, buttonId, data){
+
+    if(otSaveInFlight) return;
+    if(!validateForm(formId)) return;
+
+    const today = new Date();
+    const todayISO = [today.getFullYear(), String(today.getMonth()+1).padStart(2,"0"), String(today.getDate()).padStart(2,"0")].join("-");
+    if(data.actualDate && data.actualDate > todayISO){
+        showError("Actual Date cannot be in the future.");
+        return;
+    }
+
+    if(!checkInternet()) return;
+
+    otSaveInFlight = true;
+
+    const btn = document.getElementById(buttonId);
+    const label = btn ? btn.innerHTML : "";
+
+    if(btn){
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving…';
+    }
+
+    beginDatabaseLoading();
+
+    let result;
+
+    try{
+        result = await callAPI("saveData", data);
+    }catch(err){
+        result = { status:false, message: err?.message || "Unable to connect to server." };
+    }finally{
+        endDatabaseLoading();
+        otSaveInFlight = false;
+        if(btn){
+            btn.disabled = false;
+            btn.innerHTML = label;
+        }
+    }
+
+    if(result && result.status){
+        showSuccess(result.message || "Claim saved successfully.");
+        resetForm(formId);
+        const prefix = formId === "fullTimerForm" ? "ft" : formId === "partTimerForm" ? "pt" : "fw";
+        if(typeof updateReportNoState === "function") updateReportNoState(prefix);
+    }else{
+        showError(result?.message || "Save failed. Please try again.");
+    }
+}
+
 /* ==========================================
    SAVE FULL TIMER
 ========================================== */
 
-async function saveFullTimer() {
+function saveFullTimer(){
 
-    if (!validateForm("fullTimerForm")) return;
-
-    const data = {
-
+    return submitOTClaim("fullTimerForm", "btnSaveFT", {
         employeeType: "Full Timer",
-
-        unit: document.getElementById("ft_unit").value.trim(),
-
-        employeeId: document.getElementById("ft_employeeId").value.trim(),
-
-        employeeName: document.getElementById("ft_employeeName").value.trim(),
-
-        position: document.getElementById("ft_position").value,
-
-        actualDate: document.getElementById("ft_actualDate").value,
-
-        firstIn: document.getElementById("ft_firstIn").value,
-
-        lastOut: document.getElementById("ft_lastOut").value,
-
-        workHours: document.getElementById("ft_workHours").value,
-
-        appHours: document.getElementById("ft_appHours").value,
-
-        approvedOT: document.getElementById("ft_approvedOT").value,
-
-        publicHoliday: document.getElementById("ft_publicHoliday").value,
-
-        restDay: document.getElementById("ft_restDay").value,
-
-        nightShift: document.getElementById("ft_nightShift").value,
-
-        reason: document.getElementById("ft_reason").value,
-
-        reportNo: document.getElementById("ft_reportNo").value.trim(),
-
-        reasonOT: document.getElementById("ft_reasonOT").value,
-
-        remark: document.getElementById("ft_remark").value.trim()
-
-    };
-
-    beginDatabaseLoading();
-    let result;
-    try {
-        result = await callAPI("saveData", data);
-    } finally {
-        endDatabaseLoading();
-    }
-
-    if (result && result.status) {
-
-        showSuccess("Data Saved Successfully");
-
-        resetForm("fullTimerForm");
-
-    } else {
-
-        showError(result.message);
-
-    }
+        unit: otVal("ft_unit"),
+        employeeId: otVal("ft_employeeId"),
+        employeeName: otVal("ft_employeeName"),
+        position: otVal("ft_position"),
+        actualDate: otVal("ft_actualDate"),
+        firstIn: otVal("ft_firstIn"),
+        lastOut: otVal("ft_lastOut"),
+        workHours: otVal("ft_workHours"),
+        appHours: otVal("ft_appHours"),
+        approvedOT: otVal("ft_approvedOT"),
+        publicHoliday: otVal("ft_publicHoliday"),
+        restDay: otVal("ft_restDay"),
+        nightShift: otVal("ft_nightShift"),
+        reason: otVal("ft_reason"),
+        reportNo: otVal("ft_reportNo"),
+        reasonOT: otVal("ft_reasonOT"),
+        remark: otVal("ft_remark")
+    });
 
 }
 
@@ -72,69 +102,28 @@ async function saveFullTimer() {
    SAVE PART TIMER
 ========================================== */
 
-async function savePartTimer() {
+function savePartTimer(){
 
-    if (!validateForm("partTimerForm")) return;
-
-    const data = {
-
+    return submitOTClaim("partTimerForm", "btnSavePT", {
         employeeType: "Part Timer",
-
-        unit: document.getElementById("pt_unit").value.trim(),
-
-        employeeId: document.getElementById("pt_employeeId").value.trim(),
-
-        employeeName: document.getElementById("pt_employeeName").value.trim(),
-
-        actualDate: document.getElementById("pt_actualDate").value,
-
-        firstIn: document.getElementById("pt_firstIn").value,
-
-        lastOut: document.getElementById("pt_lastOut").value,
-
-        workHours: document.getElementById("pt_workHours").value,
-
-        floorHours: document.getElementById("pt_floorHours").value,
-
-        firstFour: document.getElementById("pt_firstFour").value,
-
-        secondFour: document.getElementById("pt_secondFour").value,
-
-        afterEight: document.getElementById("pt_afterEight").value,
-
-        publicHoliday: document.getElementById("pt_publicHoliday").value,
-
-        restDay: document.getElementById("pt_restDay").value,
-
-        reason: document.getElementById("pt_reason").value,
-
-        reportNo: document.getElementById("pt_reportNo").value.trim(),
-
-        reasonOT: document.getElementById("pt_reasonOT").value,
-
-        remark: document.getElementById("pt_remark").value.trim()
-
-    };
-
-    beginDatabaseLoading();
-    let result;
-    try {
-        result = await callAPI("saveData", data);
-    } finally {
-        endDatabaseLoading();
-    }
-
-    if (result && result.status) {
-
-        showSuccess("Data Saved Successfully");
-
-        resetForm("partTimerForm");
-
-    } else {
-
-        showError(result.message);
-
-    }
+        unit: otVal("pt_unit"),
+        employeeId: otVal("pt_employeeId"),
+        employeeName: otVal("pt_employeeName"),
+        actualDate: otVal("pt_actualDate"),
+        firstIn: otVal("pt_firstIn"),
+        lastOut: otVal("pt_lastOut"),
+        workHours: otVal("pt_workHours"),
+        floorHours: otVal("pt_floorHours"),
+        firstFour: otVal("pt_firstFour"),
+        secondFour: otVal("pt_secondFour"),
+        afterEight: otVal("pt_afterEight"),
+        publicHoliday: otVal("pt_publicHoliday"),
+        restDay: otVal("pt_restDay"),
+        reason: otVal("pt_reason"),
+        reportNo: otVal("pt_reportNo"),
+        reasonOT: otVal("pt_reasonOT"),
+        remark: otVal("pt_remark")
+    });
 
 }
 
@@ -142,73 +131,29 @@ async function savePartTimer() {
    SAVE FOREIGN WORKER
 ========================================== */
 
-async function saveForeignWorker() {
+function saveForeignWorker(){
 
-    if (!validateForm("foreignWorkerForm")) return;
-
-    const data = {
-
+    return submitOTClaim("foreignWorkerForm", "btnSaveFW", {
         employeeType: "Foreign Worker",
-
-        om: document.getElementById("fw_om").value.trim(),
-
-        fm: document.getElementById("fw_fm").value.trim(),
-
-        unit: document.getElementById("fw_unit").value.trim(),
-
-        employeeId: document.getElementById("fw_employeeId").value.trim(),
-
-        employeeName: document.getElementById("fw_employeeName").value.trim(),
-
-        position: document.getElementById("fw_position").value,
-
-        actualDate: document.getElementById("fw_actualDate").value,
-
-        firstIn: document.getElementById("fw_firstIn").value,
-
-        lastOut: document.getElementById("fw_lastOut").value,
-
-        workHours: document.getElementById("fw_workHours").value,
-
-        appHours: document.getElementById("fw_appHours").value,
-
-        approvedOT: document.getElementById("fw_approvedOT").value,
-
-        publicHoliday: document.getElementById("fw_publicHoliday").value,
-
-        restDay: document.getElementById("fw_restDay").value,
-
-        replacementLeave: document.getElementById("fw_replacementLeave").value,
-
-        reason: document.getElementById("fw_reason").value,
-
-        reportNo: document.getElementById("fw_reportNo").value.trim(),
-
-        reasonOT: document.getElementById("fw_reasonOT").value,
-
-        remark: document.getElementById("fw_remark").value.trim()
-
-    };
-
-    beginDatabaseLoading();
-    let result;
-    try {
-        result = await callAPI("saveData", data);
-    } finally {
-        endDatabaseLoading();
-    }
-
-    if (result && result.status) {
-
-    showSuccess(result.message || "Saved Successfully");
-
-    resetForm("foreignWorkerForm");
-
-} else {
-
-    showError(result?.message || "Save Failed");
-
-    }
+        om: otVal("fw_om"),
+        fm: otVal("fw_fm"),
+        unit: otVal("fw_unit"),
+        employeeId: otVal("fw_employeeId"),
+        employeeName: otVal("fw_employeeName"),
+        position: otVal("fw_position"),
+        actualDate: otVal("fw_actualDate"),
+        firstIn: otVal("fw_firstIn"),
+        lastOut: otVal("fw_lastOut"),
+        workHours: otVal("fw_workHours"),
+        appHours: otVal("fw_appHours"),
+        approvedOT: otVal("fw_approvedOT"),
+        publicHoliday: otVal("fw_publicHoliday"),
+        restDay: otVal("fw_restDay"),
+        replacementLeave: otVal("fw_replacementLeave"),
+        reason: otVal("fw_reason"),
+        reportNo: otVal("fw_reportNo"),
+        reasonOT: otVal("fw_reasonOT"),
+        remark: otVal("fw_remark")
+    });
 
 }
-

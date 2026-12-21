@@ -213,7 +213,7 @@ function mgmtRenderSalesInsights(stores,mtdResponses,currentWeekResponses,previo
         const actualPct=budgetMtd ? (item.sales/budgetMtd)*100 : 0;
         if(!budgetMtd || item.sales<=0) return null;
         return {...item,storeName:store.storeName||item.storeName,budgetMtd,gapPct,actualPct};
-    }).filter(Boolean).sort((a,b)=>a.gapPct-b.gapPct).slice(0,3);
+    }).filter(item=>item && item.gapPct<0).sort((a,b)=>a.gapPct-b.gapPct).slice(0,3);
 
     if(!drops.length){
         dropsEl.innerHTML='<div class="mgmt-insight-empty"><i class="fa-solid fa-circle-check"></i> No significant weekly sales drop detected.</div>';

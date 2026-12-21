@@ -1,195 +1,106 @@
 /*************************************************
- * Manual OT Claim System
- * script.js
- * GitHub Version
+ * STORE APPS
+ * script-search.js — Employee search for Manual OT
+ *
+ * v2.0 fixes
+ * - The search button was found through the global `event` object
+ *   (non-standard, undefined in Firefox) and the button was put into
+ *   loading state, immediately restored, then put into loading again.
+ *   The button is now passed in explicitly.
+ * - Double submits while a search is running are ignored.
+ * - Missing result fields no longer write "undefined" into the form.
  *************************************************/
 
-/* ==========================================
-   SEARCH EMPLOYEE V3 STABLE
-========================================== */
+let employeeSearchInFlight = false;
 
-async function searchEmployee(employeeId){
+async function searchEmployee(employeeId, button){
 
-    console.log("SEARCH :", employeeId);
+    const btn = button || null;
+    const employeeType = document.getElementById("employeeType")?.value || "";
 
-    const btn =
-        event?.currentTarget ||
-        document.activeElement;
+    if(employeeSearchInFlight) return;
 
-    if(btn){
-        btn.disabled = true;
-        btn.innerHTML =
-            '<i class="fa-solid fa-spinner fa-spin"></i>';
-    }
-
-    showLoading();
-
-   hideLoading();
-   restoreSearchButton(btn);
-
-    // ==========================
-    // EMPLOYEE TYPE
-    // ==========================
-
-    const employeeType =
-        document.getElementById("employeeType").value;
-
-    // ==========================
-    // BUTTON LOADING
-    // ==========================
-
-    if(btn){
-
-        btn.disabled = true;
-
-        btn.classList.add("loading");
-
-        btn.innerHTML = `
-            <i class="fa-solid fa-spinner fa-spin"></i>
-        `;
-
-    }
-
-    // ==========================
-    // EMPTY EMPLOYEE ID
-    // ==========================
-
-    if(employeeId===""){
-
-        restoreSearchButton(btn);
-
+    if(!employeeId){
         showError("Please enter Employee ID.");
-
         return;
-
     }
 
-    // ==========================
-    // API
-    // ==========================
+    if(!checkInternet()) return;
+
+    employeeSearchInFlight = true;
+
+    if(btn){
+        btn.disabled = true;
+        btn.classList.add("loading");
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+    }
 
     let result;
 
     try{
-
-        result = await callAPI("searchEmployee",{
-
-            employeeId:employeeId
-
-        });
-
+        result = await callAPI("searchEmployee",{ employeeId });
     }catch(err){
-
-        restoreSearchButton(btn);
-
         console.error(err);
-
-        showError("Unable to connect to server.");
-
-        return;
-
+        result = { status:false, message:"Unable to connect to server." };
+    }finally{
+        employeeSearchInFlight = false;
     }
-
-    console.log(result);
 
     if(!result){
-
         restoreSearchButton(btn);
-
         showError("No response from server.");
-
         return;
-
     }
-
-    // ==========================
-    // NOT FOUND
-    // ==========================
 
     if(!result.status){
-
         clearEmployeeInfo(employeeType);
-
         restoreSearchButton(btn);
-
-        showError(result.message);
-
+        showError(result.message || "Employee not found.");
         return;
-
     }
 
-    // ==========================
-    // FULL TIMER
-    // ==========================
+    const v = key => (result[key] === undefined || result[key] === null) ? "" : String(result[key]);
 
-    if(employeeType==="Full Timer"){
+    if(employeeType === "Full Timer"){
 
-        document.getElementById("ft_unit").value = result.unit;
-
-        document.getElementById("ft_employeeName").value = result.employeeName;
-
-        document.getElementById("ft_position").value = result.position;
-
+        setValue("ft_unit", v("unit"));
+        setValue("ft_employeeName", v("employeeName"));
+        setValue("ft_position", v("position"));
         calculateFullTimer();
+        focusElement("ft_actualDate");
 
-        document.getElementById("ft_actualDate").focus();
+    }else if(employeeType === "Part Timer"){
 
-    }
+        setValue("pt_unit", v("unit"));
+        setValue("pt_employeeName", v("employeeName"));
+        focusElement("pt_actualDate");
 
-    // ==========================
-    // PART TIMER
-    // ==========================
+    }else if(employeeType === "Foreign Worker"){
 
-    else if(employeeType==="Part Timer"){
-
-        document.getElementById("pt_unit").value = result.unit;
-
-        document.getElementById("pt_employeeName").value = result.employeeName;
-
-        document.getElementById("pt_actualDate").focus();
-
-    }
-
-    // ==========================
-    // FOREIGN WORKER
-    // ==========================
-
-    else{
-
-        document.getElementById("fw_unit").value = result.unit;
-
-        document.getElementById("fw_employeeName").value = result.employeeName;
-
-        document.getElementById("fw_position").value = result.position;
-
-        document.getElementById("fw_om").value = result.om;
-
-        document.getElementById("fw_fm").value = result.fm;
-
+        setValue("fw_unit", v("unit"));
+        setValue("fw_employeeName", v("employeeName"));
+        setValue("fw_position", v("position"));
+        setValue("fw_om", v("om"));
+        setValue("fw_fm", v("fm"));
         calculateForeignWorker();
-
-        document.getElementById("fw_actualDate").focus();
+        focusElement("fw_actualDate");
 
     }
 
-    // ==========================
-    // SUCCESS ICON
-    // ==========================
+    /* Clear any previous "missing field" highlight on filled fields. */
+    document.querySelectorAll(".input-error").forEach(el=>{
+        if((el.value || "").trim() !== "") el.classList.remove("input-error");
+    });
 
     if(btn){
-
-        btn.innerHTML = `
-            <i class="fa-solid fa-check"></i>
-        `;
-
-        btn.style.color="#16A34A";
-
+        btn.innerHTML = '<i class="fa-solid fa-check"></i>';
+        btn.classList.remove("loading");
+        btn.classList.add("is-success");
+        setTimeout(()=>restoreSearchButton(btn), 900);
     }
 
-    setTimeout(()=>{
-
-        restoreSearchButton(btn);
-
-    },800);
+    if(typeof showToast === "function"){
+        showToast("Employee found: " + v("employeeName"), "success");
+    }
 
 }
