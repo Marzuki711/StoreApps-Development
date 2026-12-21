@@ -2,6 +2,13 @@
 
 Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, Management dashboard and User Management. Static front end (GitHub Pages / any static host) talking to two Google Apps Script Web Apps.
 
+## Version 2.7.0 — sort and filter MTD by Store
+
+- **Sort:** click any column header. Click again to reverse. Numbers start highest first; Store and Store Name start A→Z. The arrow shows the active column. The sort is kept when the data refreshes or the date changes.
+- **Search:** Store No or Store Name.
+- **Status filter:** All / Achieved / Not Achieved, each with its count.
+- The store chip shows "N OF M STORES" while filtered, and the Total MTD / Avg rows are calculated from the stores shown.
+
 ## Version 2.6.0 — MTD by Store columns
 
 - **Customer → APSD Customer:** MTD customers ÷ the store's active days this month (from the 1st, or from its Opening Date), the same way APSD Sales is calculated. The Total row adds the stores' APSD Customer; the Avg row averages it.

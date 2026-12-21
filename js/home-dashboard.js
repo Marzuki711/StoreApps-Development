@@ -501,44 +501,86 @@ function homeStoreKey(value){
     return digits ? digits.padStart(4,"0") : "";
 }
 
+/* MTD table state: sort column / direction and filters (v2.7). */
+let homeMtdRecords = [];
+let homeMtdSelectedDate = "";
+let homeMtdSort = { key:"mtdSales", dir:"desc" };
+let homeMtdFilter = { q:"", status:"all" };
+
+function homeMtdValue(row, key){
+    switch(key){
+        case "storeNo": return homeStoreKey(row.storeNo) || String(row.storeNo || "");
+        case "storeName": return String(row.storeName || "").toLowerCase();
+        case "variancePct": return Number(row.apsdBudget) ? (Number(row.variance) || 0) / Number(row.apsdBudget) * 100 : -Infinity;
+        case "status": return (Number(row.variance) || 0) < 0 ? 0 : 1;
+        default: return Number(row[key]) || 0;
+    }
+}
+
 function homeRenderMtdStorePerformance(records, selectedDate){
+    homeMtdRecords = Array.isArray(records) ? records.slice() : [];
+    homeMtdSelectedDate = selectedDate;
+    homeDrawMtdTable();
+}
+
+function homeDrawMtdTable(){
     const section=document.getElementById("homeMtdStorePerformance");
     const body=document.getElementById("homeMtdStoreBody");
     const count=document.getElementById("homeMtdStoreCount");
     const period=document.getElementById("homeMtdStorePeriod");
     if(!section || !body) return;
 
-    const rows=Array.isArray(records) ? records.slice() : [];
-    rows.sort((a,b)=>{
-        const diff=(Number(b.mtdSales)||0)-(Number(a.mtdSales)||0);
-        if(diff!==0) return diff;
-        return String(a.storeNo||"").localeCompare(String(b.storeNo||""),undefined,{numeric:true,sensitivity:"base"});
-    });
+    const all=homeMtdRecords;
+    const selectedDate=homeMtdSelectedDate;
 
-    if(count) count.textContent=`${rows.length} STORE${rows.length===1?"":"S"}`;
     if(period) period.textContent=`MTD THROUGH ${homeDisplayDate(selectedDate)}`;
 
-    if(!rows.length){
+    if(!all.length){
         section.style.display="none";
         body.innerHTML="";
+        if(count) count.textContent="0 STORES";
         return;
     }
 
     section.style.display="block";
 
-    const totalSales=rows.reduce((sum,row)=>sum+(Number(row.mtdSales)||0),0);
-    /* Customer column shows APSD Customer (MTD customers ÷ active days),
-       calculated the same way as APSD Sales. */
-    const totalApsdCustomer=rows.reduce((sum,row)=>sum+(Number(row.apsdCustomer)||0),0);
-    const totalApsdSales=rows.reduce((sum,row)=>sum+(Number(row.apsdSales)||0),0);
-    const totalApsdBudget=rows.reduce((sum,row)=>sum+(Number(row.apsdBudget)||0),0);
-    const totalVariance=totalApsdSales-totalApsdBudget;
-    const storeCount=rows.length;
-    const avgSales=storeCount ? totalSales/storeCount : 0;
-    const avgApsdCustomer=storeCount ? totalApsdCustomer/storeCount : 0;
-    const avgApsdSales=storeCount ? totalApsdSales/storeCount : 0;
-    const avgApsdBudget=storeCount ? totalApsdBudget/storeCount : 0;
-    const avgVariance=avgApsdSales-avgApsdBudget;
+    /* Filter counts (search applies first, so the chips match what you see). */
+    const q=homeMtdFilter.q.trim().toLowerCase();
+    const searched=all.filter(row=>!q || [row.storeNo, homeStoreKey(row.storeNo), row.storeName].join(" ").toLowerCase().includes(q));
+    const achieved=searched.filter(row=>(Number(row.variance)||0)>=0);
+    const setCount=(id,n)=>{ const el=document.getElementById(id); if(el) el.textContent=n; };
+    setCount("homeMtdCountAll",searched.length);
+    setCount("homeMtdCountAchieved",achieved.length);
+    setCount("homeMtdCountNot",searched.length-achieved.length);
+
+    const rows=searched.filter(row=>{
+        if(homeMtdFilter.status==="achieved") return (Number(row.variance)||0)>=0;
+        if(homeMtdFilter.status==="not") return (Number(row.variance)||0)<0;
+        return true;
+    });
+
+    const { key, dir } = homeMtdSort;
+    const sign = dir==="asc" ? 1 : -1;
+    rows.sort((a,b)=>{
+        const va=homeMtdValue(a,key), vb=homeMtdValue(b,key);
+        let diff = (typeof va==="string" || typeof vb==="string")
+            ? String(va).localeCompare(String(vb),undefined,{numeric:true,sensitivity:"base"})
+            : (va-vb);
+        if(diff===0) diff=String(a.storeNo||"").localeCompare(String(b.storeNo||""),undefined,{numeric:true});
+        return diff*sign;
+    });
+
+    document.querySelectorAll("#homeMtdStorePerformance th[data-sort]").forEach(th=>{
+        const active=th.dataset.sort===key;
+        th.setAttribute("aria-sort", active ? (dir==="asc" ? "ascending" : "descending") : "none");
+        th.classList.toggle("is-sorted", active);
+    });
+
+    if(count){
+        count.textContent = rows.length===all.length
+            ? `${all.length} STORE${all.length===1?"":"S"}`
+            : `${rows.length} OF ${all.length} STORES`;
+    }
 
     /* Variance % = (APSD Sales − APSD Budget) ÷ APSD Budget × 100 */
     const renderVariancePct=(variance,budget)=>{
@@ -564,6 +606,24 @@ function homeRenderMtdStorePerformance(records, selectedDate){
         const varianceClass=numeric<0 ? "is-negative" : "is-positive";
         return `<td class="sa-mtd-number ${varianceClass}">${numeric>0?"+":""}${homeMoney(numeric)}</td>`;
     };
+
+    if(!rows.length){
+        body.innerHTML='<tr><td colspan="9" class="sa-mtd-empty">No stores match this filter.</td></tr>';
+        return;
+    }
+
+    /* Total / Avg follow the stores shown. */
+    const totalSales=rows.reduce((sum,row)=>sum+(Number(row.mtdSales)||0),0);
+    const totalApsdCustomer=rows.reduce((sum,row)=>sum+(Number(row.apsdCustomer)||0),0);
+    const totalApsdSales=rows.reduce((sum,row)=>sum+(Number(row.apsdSales)||0),0);
+    const totalApsdBudget=rows.reduce((sum,row)=>sum+(Number(row.apsdBudget)||0),0);
+    const totalVariance=totalApsdSales-totalApsdBudget;
+    const storeCount=rows.length;
+    const avgSales=storeCount ? totalSales/storeCount : 0;
+    const avgApsdCustomer=storeCount ? totalApsdCustomer/storeCount : 0;
+    const avgApsdSales=storeCount ? totalApsdSales/storeCount : 0;
+    const avgApsdBudget=storeCount ? totalApsdBudget/storeCount : 0;
+    const avgVariance=avgApsdSales-avgApsdBudget;
 
     const dataRows=rows.map(row=>{
         const variance=Number(row.variance);
@@ -1377,3 +1437,38 @@ async function initHomeSalesDashboard(){
 
     return await loadHomeSalesDashboard(selectedDate);
 }
+
+
+/* MTD table: header click = sort, search box + status chips = filter. */
+document.addEventListener("click", event => {
+    const th = event.target.closest && event.target.closest("#homeMtdStorePerformance th[data-sort]");
+    if(th){
+        const key = th.dataset.sort;
+        if(homeMtdSort.key === key){
+            homeMtdSort.dir = homeMtdSort.dir === "asc" ? "desc" : "asc";
+        }else{
+            /* Text columns start A→Z, number columns start highest first. */
+            homeMtdSort = { key, dir: (key === "storeNo" || key === "storeName") ? "asc" : "desc" };
+        }
+        homeDrawMtdTable();
+        return;
+    }
+
+    const chip = event.target.closest && event.target.closest("#homeMtdStorePerformance [data-mtd-status]");
+    if(chip){
+        homeMtdFilter.status = chip.dataset.mtdStatus;
+        chip.parentElement.querySelectorAll("[data-mtd-status]").forEach(b => {
+            const on = b === chip;
+            b.classList.toggle("is-active", on);
+            b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        homeDrawMtdTable();
+    }
+});
+
+document.addEventListener("input", event => {
+    if(event.target && event.target.id === "homeMtdSearch"){
+        homeMtdFilter.q = event.target.value || "";
+        homeDrawMtdTable();
+    }
+});

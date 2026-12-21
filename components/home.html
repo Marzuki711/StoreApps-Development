@@ -231,19 +231,31 @@
                 <span id="homeMtdStoreCount" class="chip">0 STORES</span>
             </div>
 
+            <div class="mtd-toolbar">
+                <label class="mtd-search">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <input id="homeMtdSearch" type="search" class="form-control" placeholder="Search Store No or Store Name" autocomplete="off" aria-label="Search stores">
+                </label>
+                <div class="mtd-status-filter" role="group" aria-label="Filter by status">
+                    <button type="button" class="is-active" data-mtd-status="all" aria-pressed="true">All <b id="homeMtdCountAll">0</b></button>
+                    <button type="button" data-mtd-status="achieved" aria-pressed="false">Achieved <b id="homeMtdCountAchieved">0</b></button>
+                    <button type="button" data-mtd-status="not" aria-pressed="false">Not Achieved <b id="homeMtdCountNot">0</b></button>
+                </div>
+            </div>
+
             <div class="table-wrap">
                 <table class="data-table sa-mtd-table">
                     <thead>
                         <tr>
-                            <th>Store</th>
-                            <th>Store Name</th>
-                            <th class="num">MTD Sales</th>
-                            <th class="num">APSD Customer</th>
-                            <th class="num">APSD Sales</th>
-                            <th class="num">APSD Budget</th>
-                            <th class="num">Variance</th>
-                            <th class="num" title="(APSD Sales − APSD Budget) ÷ APSD Budget">Variance %</th>
-                            <th>Status</th>
+                            <th data-sort="storeNo" aria-sort="none"><button type="button" class="th-sort">Store<i class="sort-ico" aria-hidden="true"></i></button></th>
+                            <th data-sort="storeName" aria-sort="none"><button type="button" class="th-sort">Store Name<i class="sort-ico" aria-hidden="true"></i></button></th>
+                            <th class="num" data-sort="mtdSales" aria-sort="none"><button type="button" class="th-sort">MTD Sales<i class="sort-ico" aria-hidden="true"></i></button></th>
+                            <th class="num" data-sort="apsdCustomer" aria-sort="none"><button type="button" class="th-sort">APSD Customer<i class="sort-ico" aria-hidden="true"></i></button></th>
+                            <th class="num" data-sort="apsdSales" aria-sort="none"><button type="button" class="th-sort">APSD Sales<i class="sort-ico" aria-hidden="true"></i></button></th>
+                            <th class="num" data-sort="apsdBudget" aria-sort="none"><button type="button" class="th-sort">APSD Budget<i class="sort-ico" aria-hidden="true"></i></button></th>
+                            <th class="num" data-sort="variance" aria-sort="none"><button type="button" class="th-sort">Variance<i class="sort-ico" aria-hidden="true"></i></button></th>
+                            <th class="num" data-sort="variancePct" aria-sort="none"><button type="button" class="th-sort">Variance %<i class="sort-ico" aria-hidden="true"></i></button></th>
+                            <th data-sort="status" aria-sort="none"><button type="button" class="th-sort">Status<i class="sort-ico" aria-hidden="true"></i></button></th>
                         </tr>
                     </thead>
                     <tbody id="homeMtdStoreBody"></tbody>
