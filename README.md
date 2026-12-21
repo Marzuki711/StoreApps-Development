@@ -2,6 +2,12 @@
 
 Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, Management dashboard and User Management. Static front end (GitHub Pages / any static host) talking to two Google Apps Script Web Apps.
 
+## Version 2.10.0 — Attendance verification progress
+
+- Attendance page: **Store Verification** and **Record Verification** donut cards (same style as Store Submission).
+- Shows verified / total; reaches **100%** (green) only when nothing is pending — while anything is pending it shows at most 99%.
+- **View** on the pending line filters the table to stores with pending verification.
+
 ## Version 2.9.0 — Employee › Attendance
 
 - New **Employee › Attendance** page. Import the daily TMS *Employee Attendance Report* (.xlsx) with **Import Excel** or drag and drop.

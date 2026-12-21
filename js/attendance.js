@@ -368,6 +368,10 @@ function renderAttendance(){
     attEl("attKpiOt").textContent = attHrs(sum.ot);
     attEl("attKpiOtFoot").textContent = `Sum of Approve Ot · ${attHrs(sum.pendingOt)} hrs on pending`;
 
+    const totalRecords = sum.list.reduce((t, x) => t + x.records, 0);
+    attRenderVerify("attStoreVer", sum.list.length - sum.pendingStores, sum.list.length, "STORE", "STORES");
+    attRenderVerify("attRecVer", totalRecords - sum.pending, totalRecords, "RECORD", "RECORDS");
+
     attEl("attCountAll").textContent = sum.list.length;
     attEl("attCountPending").textContent = sum.pendingStores;
     attEl("attShareAll").disabled = !sum.pendingStores;
@@ -448,6 +452,31 @@ function renderAttendanceDetail(sum){
         <td class="num att-ot">${attHrs(r.ot)}</td>
         <td class="att-remark">${attEsc(r.remark || "—")}</td>
     </tr>`).join("");
+}
+
+/* Donut card: 100% only when nothing is pending. */
+function attRenderVerify(prefix, done, total, one, many){
+    const pending = total - done;
+    const pct = total ? (pending ? Math.min(99, Math.round(done / total * 100)) : 100) : 0;
+    const donut = attEl(prefix + "Donut");
+    donut.style.setProperty("--pct", (total ? done / total * 360 : 0) + "deg");
+    donut.classList.toggle("is-complete", total > 0 && !pending);
+    donut.closest(".panel")?.classList.toggle("is-complete", total > 0 && !pending);
+    attEl(prefix + "Pct").textContent = pct + "%";
+    attEl(prefix + "Done").textContent = done;
+    attEl(prefix + "Total").textContent = total;
+    attEl(prefix + "DoneLabel").textContent = `${done} VERIFIED`;
+    attEl(prefix + "PendingLabel").textContent = `${pending} PENDING`;
+    const btn = attEl(prefix + "PendingBtn");
+    btn.disabled = !pending;
+    btn.classList.toggle("has-pending", pending > 0);
+    btn.setAttribute("aria-label", `${pending} ${pending === 1 ? one : many} pending${pending ? " – show stores" : ""}`.toLowerCase());
+}
+
+function attShowPendingStores(){
+    attFilter = "pending";
+    renderAttendance();
+    document.querySelector(".att-table")?.closest(".panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 /* ==========================================
@@ -621,6 +650,8 @@ function initAttendance(){
     attEl("attDetailClose").addEventListener("click", () => { attOpenStore = ""; renderAttendance(); });
     attEl("attShareStore").addEventListener("click", attShareStore);
     attEl("attShareAll").addEventListener("click", attShareAll);
+    attEl("attStoreVerPendingBtn").addEventListener("click", attShowPendingStores);
+    attEl("attRecVerPendingBtn").addEventListener("click", attShowPendingStores);
 }
 
 function openAttendance(){

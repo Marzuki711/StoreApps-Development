@@ -380,3 +380,8 @@
     .att-page .page-actions{ width:100%; }
     .att-page .page-actions .btn-primary,.att-page .page-actions .btn-ghost{ flex:1; }
 }
+
+/* v2.10 — verification donuts (100% only when nothing is pending) */
+.att-donut.is-complete{ background:conic-gradient(#15803D 0deg, #22C55E 360deg); }
+.att-verify .legend-button.has-pending i:first-child{ background:#F59E0B; }
+.att-verify .panel.is-complete .legend-item.is-done i{ background:#15803D; }
