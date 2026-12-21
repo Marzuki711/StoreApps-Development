@@ -5,7 +5,7 @@ Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, M
 ## Version 3.3.0 — Contact Number for users
 
 - User Management has a **Contact Number** field (Add/Edit User) and column (click to call); search also matches it.
-- Apps Script: `docs/apps-script/UserManagement.gs` reads and saves **column I "Contact Number"** of the `Users` sheet, stored as text so the leading 0 stays. Existing columns A–H are unchanged, so login and passwords are not affected.
+- Apps Script (`docs/apps-script/Auth.gs`, `UserManagement.gs`, `Code.gs`): the `Users` sheet is now read **by header name** (Employee ID, Full Name, Email, Contact Number, Username, Password, Role, Status, Last Login), so columns can be in any order. Contact Number is saved as text so the leading 0 stays. Login, last login, change password and User Management all use this.
 
 ## Version 3.2.1 — OT list matches the real sheets
 

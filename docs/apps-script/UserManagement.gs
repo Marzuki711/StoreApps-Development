@@ -10,7 +10,9 @@
  F Role
  G Status
  H Last Login
- I Contact Number   (saved as text so the leading 0 stays)
+ + Contact Number (any position)
+ Columns are found by header name (see Auth.gs),
+ so their order in the sheet does not matter.
 
  Sheet: Permissions
  A Username
@@ -90,21 +92,8 @@ function getUserManagementData(adminUsername) {
   }
 
 
-  const lastRow =
-    usersSheet.getLastRow();
-
-
   const values =
-    lastRow >= 2
-      ? usersSheet
-          .getRange(
-            2,
-            1,
-            lastRow - 1,
-            9
-          )
-          .getDisplayValues()
-      : [];
+    getUsersCache();
 
 
   const pLastCol =
@@ -426,21 +415,12 @@ function saveUser(
   }
 
 
-  const lastRow =
-    sheet.getLastRow();
+  const cols =
+    getUsersColumns_(sheet);
 
 
   const values =
-    lastRow >= 2
-      ? sheet
-          .getRange(
-            2,
-            1,
-            lastRow - 1,
-            9
-          )
-          .getDisplayValues()
-      : [];
+    getUsersCache();
 
 
   let targetRow = -1;
@@ -533,29 +513,17 @@ function saveUser(
       sheet.getLastRow() + 1;
 
 
-    sheet
-      .getRange(targetRow, 9)
-      .setNumberFormat("@");
-
-
-    sheet
-      .getRange(
-        targetRow,
-        1,
-        1,
-        9
-      )
-      .setValues([[
-        employeeId,
-        fullName,
-        email,
-        username,
-        password,
-        role,
-        status,
-        "",
-        contactNumber
-      ]]);
+    writeUserFields_(sheet, cols, targetRow, {
+      employeeId: employeeId,
+      fullName: fullName,
+      email: email,
+      contactNumber: contactNumber,
+      username: username,
+      password: password,
+      role: role,
+      status: status,
+      lastLogin: ""
+    });
 
   }
 
@@ -580,65 +548,24 @@ function saveUser(
     }
 
 
+    const fields = {
+      employeeId: employeeId,
+      fullName: fullName,
+      email: email,
+      contactNumber: contactNumber,
+      username: username,
+      role: role,
+      status: status
+    };
+
+
+    // Blank password = keep the existing one
     if (password) {
-
-      sheet
-        .getRange(
-          targetRow,
-          1,
-          1,
-          8
-        )
-        .setValues([[
-          employeeId,
-          fullName,
-          email,
-          username,
-          password,
-          role,
-          status,
-          values[targetRow - 2][7]
-        ]]);
-
-    }
-
-    else {
-
-      sheet
-        .getRange(
-          targetRow,
-          1,
-          1,
-          4
-        )
-        .setValues([[
-          employeeId,
-          fullName,
-          email,
-          username
-        ]]);
-
-
-      sheet
-        .getRange(
-          targetRow,
-          6,
-          1,
-          2
-        )
-        .setValues([[
-          role,
-          status
-        ]]);
-
+      fields.password = password;
     }
 
 
-    // Contact Number (column I), kept as text
-    sheet
-      .getRange(targetRow, 9)
-      .setNumberFormat("@")
-      .setValue(contactNumber);
+    writeUserFields_(sheet, cols, targetRow, fields);
 
   }
 
