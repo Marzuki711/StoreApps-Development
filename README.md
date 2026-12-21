@@ -2,6 +2,17 @@
 
 Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, Management dashboard and User Management. Static front end (GitHub Pages / any static host) talking to two Google Apps Script Web Apps.
 
+## Version 2.4.0 — store Opening Date
+
+A store now only appears from its **Opening Date** (Area / store list). Before that date:
+
+- **Home:** it is not counted in Stores, Submission, Pending, APSD Sales/Customer or the budget. Weekly APSD counts only the store-days on which each store was open. Week-on-week compares against the stores open on that earlier date. The MTD table does not list it.
+- **Management:** it is left out of the store budgets. A store that opened during the month is budgeted from its Opening Date, and the note shows how many stores were prorated.
+- **Daily Sales:** it is not in the Store No list for the chosen Business Date, and not in "Store Not Submitted". Saving Daily Sales for a date before the Opening Date is refused. Changing the date to one before the store opens clears the store.
+- **All pages:** Daily Sales rows dated before the store's Opening Date are ignored.
+
+Shared rules live in `js/store-dates.js`. Opening Dates may be `yyyy-mm-dd`, `dd/mm/yyyy`, `dd-Mon-yyyy` or a Sheets date timestamp. A store with no Opening Date is always shown.
+
 ## Version 2.3.0 — faster login and data
 
 Measured with every Apps Script call taking 1.5 s:

@@ -259,7 +259,39 @@ async function dsFetchDailySales(url, action, data, timeoutMs) {
     }
 }
 
+/*
+ * Opening Date rule (v2.4): list rows dated before their store's Opening
+ * Date are removed here, once, for every page (Home, Management, Daily
+ * Sales). Uses the cached store list; if it cannot be loaded the rows are
+ * returned unchanged.
+ */
 async function callDailySalesAPI(action, data = {}, options = {}) {
+
+    const result = dsCallDailySalesRaw(action, data, options);
+
+    if (action !== "getDailySalesList" || typeof storeFilterRowsByOpening !== "function") {
+        return result;
+    }
+
+    const [list, stores] = await Promise.all([
+        result,
+        dsCallDailySalesRaw(
+            "getDailySalesStores",
+            { username: data.username || "", role: data.role || "" },
+            { priority: !!options.priority }
+        ).catch(() => null)
+    ]);
+
+    if (!list || !list.status || !Array.isArray(list.rows) || !stores || !stores.status || !Array.isArray(stores.stores)) {
+        return list;
+    }
+
+    const rows = storeFilterRowsByOpening(list.rows, stores.stores);
+
+    return rows.length === list.rows.length ? list : { ...list, rows: rows };
+}
+
+async function dsCallDailySalesRaw(action, data = {}, options = {}) {
 
     const url =
         typeof CONFIG !== "undefined" && CONFIG.DAILY_SALES_API_URL
@@ -1227,10 +1259,28 @@ function dsPopulateStoreSelect() {
         return;
     }
 
+    const previous = select.value;
+
+    /*
+     * Opening Date rule: only stores already open on the form's Business
+     * Date (or today, before a date is picked). When editing an existing
+     * record the full list is kept so its store can always be shown.
+     */
+    const formDate =
+        (typeof storeDateISO === "function" && storeDateISO(dsGet("dsBusinessDate"))) ||
+        dsTodayISO();
+
+    const available =
+        typeof storesOpenOn === "function"
+            ? dsStores.filter(function (store) {
+                return !!dsEditId || storeIsOpenOn(store, formDate);
+            })
+            : dsStores;
+
     select.innerHTML =
         '<option value="">Select Store No</option>';
 
-    [...dsStores]
+    [...available]
         .sort(
             function (a, b) {
                 const aNo =
@@ -1274,6 +1324,10 @@ function dsPopulateStoreSelect() {
             select.appendChild(option);
         }
     );
+
+    if (previous && [...select.options].some(function (o) { return o.value === previous; })) {
+        select.value = previous;
+    }
 }
 
 
@@ -1418,6 +1472,8 @@ function dsOpenAdd() {
 
     dsResetFields();
 
+    dsPopulateStoreSelect();
+
     document.getElementById(
         "dsFormTitle"
     ).textContent =
@@ -1483,6 +1539,8 @@ function dsOpenEdit(id) {
 
     dsEditId =
         row.dsId;
+
+    dsPopulateStoreSelect();
 
     document.getElementById(
         "dsFormTitle"
@@ -1833,6 +1891,21 @@ async function dsSave() {
 
         dsShowValidationFailed(
             incompleteFields
+        );
+
+        return;
+    }
+
+    /* Opening Date rule: no Daily Sales before the store opens. */
+    const formStore = dsStores.find(function (store) {
+        return String(store.storeNo) === String(storeNo);
+    });
+
+    if (formStore && typeof storeIsOpenOn === "function" && !storeIsOpenOn(formStore, businessDate)) {
+
+        dsShowError(
+            `Store ${formStore.storeNo} opens on ${dsFormatDisplayDate(storeOpeningISO(formStore))}. ` +
+            "Daily Sales cannot be entered before the Opening Date."
         );
 
         return;
@@ -2843,10 +2916,15 @@ function dsGetNotSubmittedStores_() {
         }).filter(Boolean)
     );
 
-    const masterStores =
+    let masterStores =
         (Array.isArray(dsSubmissionMasterStores) && dsSubmissionMasterStores.length)
             ? dsSubmissionMasterStores
             : (dsStores || []);
+
+    /* Opening Date rule: a store is not "missing" before it opens. */
+    if (typeof storesOpenOn === "function") {
+        masterStores = storesOpenOn(masterStores, dsSelectedDate);
+    }
 
     return masterStores
         .filter(function (store) {
@@ -2950,10 +3028,15 @@ function dsRenderNotSubmittedStores() {
 
     // Prefer the dedicated full master-store list. Fall back to the
     // existing store cache only if the additive request has not returned.
-    const masterStores =
+    let masterStores =
         (Array.isArray(dsSubmissionMasterStores) && dsSubmissionMasterStores.length)
             ? dsSubmissionMasterStores
             : (dsStores || []);
+
+    /* Opening Date rule: a store is not "missing" before it opens. */
+    if (typeof storesOpenOn === "function") {
+        masterStores = storesOpenOn(masterStores, dsSelectedDate);
+    }
 
     const missing = masterStores
         .filter(function (store) {
@@ -3249,5 +3332,26 @@ window.addEventListener("storeapps:ds-updated", function () {
         const form = document.getElementById("dailySalesFormWrapper");
         const formOpen = form && form.style.display !== "none";
         if (!formOpen) dsLoad(dsSelectedDate);
+    }
+});
+
+
+/* Business Date changed in the form: refresh the store list for that date. */
+document.addEventListener("change", function (event) {
+
+    if (!event.target || event.target.id !== "dsBusinessDate") {
+        return;
+    }
+
+    const select = document.getElementById("dsStoreNo");
+    const before = select ? select.value : "";
+
+    dsPopulateStoreSelect();
+
+    if (before && select && select.value !== before) {
+        dsStoreChanged();
+        dsShowError(
+            `Store ${before} is not open yet on ${dsGet("dsBusinessDate")}. Please choose another store or date.`
+        );
     }
 });
