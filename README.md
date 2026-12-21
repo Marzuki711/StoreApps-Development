@@ -2,6 +2,11 @@
 
 Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, Management dashboard and User Management. Static front end (GitHub Pages / any static host) talking to two Google Apps Script Web Apps.
 
+## Version 3.3.0 — Contact Number for users
+
+- User Management has a **Contact Number** field (Add/Edit User) and column (click to call); search also matches it.
+- Apps Script: `docs/apps-script/UserManagement.gs` reads and saves **column I "Contact Number"** of the `Users` sheet, stored as text so the leading 0 stays. Existing columns A–H are unchanged, so login and passwords are not affected.
+
 ## Version 3.2.1 — OT list matches the real sheets
 
 - `docs/apps-script/getOtClaims.gs` now reads the Full Timer / Part Timer / Foreign Worker sheets by the exact column layout `saveData` writes (no header guessing), with the exact `doPost` case to add.

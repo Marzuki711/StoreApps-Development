@@ -25,7 +25,7 @@
     <div class="um-toolbar">
       <div class="um-search">
         <i class="fa-solid fa-magnifying-glass"></i>
-        <input id="umSearch" type="search" placeholder="Search by name, username, employee ID or role" aria-label="Search users">
+        <input id="umSearch" type="search" placeholder="Search by name, username, employee ID, contact or role" aria-label="Search users">
       </div>
       <div class="um-count" id="umCount">0 Users</div>
     </div>
@@ -36,6 +36,7 @@
           <tr>
             <th>Employee ID</th>
             <th>User</th>
+            <th>Contact Number</th>
             <th>Username</th>
             <th>Role</th>
             <th>Status</th>
@@ -44,7 +45,7 @@
           </tr>
         </thead>
         <tbody id="umUserTableBody">
-          <tr><td colspan="7" class="um-empty">Loading users…</td></tr>
+          <tr><td colspan="8" class="um-empty">Loading users…</td></tr>
         </tbody>
       </table>
     </div>
@@ -78,6 +79,11 @@
           <label>
             Email
             <input id="umEmail" type="email" placeholder="name@company.com">
+          </label>
+
+          <label>
+            Contact Number
+            <input id="umContact" type="tel" inputmode="tel" maxlength="20" placeholder="e.g. 012-345 6789">
           </label>
 
           <label>
