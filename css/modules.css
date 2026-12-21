@@ -484,3 +484,24 @@ select.sa-filter-ctl{ padding-right:34px; cursor:pointer; }
     color:#9A3412; font-size:13px; font-weight:700;
 }
 .sa-filter-chip button{ border:0; background:none; padding:0 2px; color:var(--red); font-weight:900; line-height:1; }
+
+/* v3.2 — Manual OT Claim list */
+.ot-module .sa-tab .otl-count:not(:empty){ margin-left:6px; padding:1px 8px; border-radius:999px; background:var(--line); color:var(--text-2); font-size:12px; font-weight:700; }
+.ot-module .sa-tab[aria-selected="true"] .otl-count:not(:empty){ background:var(--brand); color:#fff; }
+.otl-form-wrap{ margin-bottom:22px; padding:18px; border-radius:14px; background:var(--surface); border-left:5px solid var(--brand); box-shadow:0 1px 3px rgba(15,23,42,.08); }
+.otl-form-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+.otl-form-head h2{ margin:0; color:var(--ink); font-size:18px; font-weight:700; }
+.otl-form-wrap .ot-form{ margin:0; box-shadow:none; }
+.otl-field{ display:flex; flex-direction:column; gap:6px; color:var(--text-2); font-size:12px; font-weight:700; }
+.otl-field .sa-filter-ctl{ min-width:170px; }
+.otl-search{ align-self:flex-end; }
+.ot-module .sa-filter-row{ align-items:flex-end; }
+.otl-table{ min-width:980px; }
+.otl-table .num{ text-align:right; }
+.otl-name{ color:var(--ink) !important; font-weight:500; }
+.otl-unit,.otl-ot{ color:var(--ink) !important; font-weight:700; }
+.otl-table tfoot td{ padding:13px 16px; background:var(--surface-2); border-top:1px solid var(--line); color:var(--ink); font-size:13px; font-weight:800; }
+.otl-notice{ margin:0 20px 14px; padding:10px 14px; border-radius:10px; background:#FFF7ED; border:1px solid #FED7AA; color:#9A3412; font-size:13px; font-weight:600; }
+.otl-empty{ margin:0; padding:8px 20px 24px; color:var(--muted); font-size:14px; }
+.ot-module .otl-panel{ padding:0; }
+.ot-module .sa-tabs{ flex-wrap:nowrap; gap:0 22px; }

@@ -2,6 +2,14 @@
 
 Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, Management dashboard and User Management. Static front end (GitHub Pages / any static host) talking to two Google Apps Script Web Apps.
 
+## Version 3.2.0 — Manual OT Claim list
+
+- Manual OT Claim now opens on a **list of claims** with tabs **Full Timer / Part Timer / Foreign Worker** (each with its own list and count).
+- **Date from / Date to** filter (default: 1st of this month → today), search by Employee ID, name or unit, Refresh and Reset.
+- **Add OT Claim** opens the existing form for the selected tab; after a successful save the form closes and the list reloads.
+- Data comes from a new backend action **`getOtClaims`**. Install it from `docs/apps-script/getOtClaims.gs` (paste, add the `case` in `doPost`, check the sheet names, deploy a new version).
+- Until the backend has it, the list shows the claims saved **from this device** with a notice.
+
 ## Version 3.1.0 — monthly budget on the Dashboard
 
 - Dashboard info strip: **Monthly budget** next to APSD budget — total budget for the whole month for all stores.

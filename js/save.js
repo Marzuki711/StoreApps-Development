@@ -139,6 +139,7 @@ async function submitOTClaim(formId, buttonId, data){
         otRemember(data, "saved");
         showSuccess(result.message || "Claim saved successfully.");
         resetForm(formId);
+        if(typeof otListAfterSave === "function") otListAfterSave(data);
         const prefix = formId === "fullTimerForm" ? "ft" : formId === "partTimerForm" ? "pt" : "fw";
         if(typeof updateReportNoState === "function") updateReportNoState(prefix);
     }else if(result && result.transport){

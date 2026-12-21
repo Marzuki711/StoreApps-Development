@@ -26,12 +26,12 @@ try{ if(localStorage.getItem("storeAppsSidebar")==="collapsed") document.documen
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 
 <!-- Module styles (kept), then the design system last so it wins. -->
-<link rel="stylesheet" href="css/user-management.css?v=3.1.0">
-<link rel="stylesheet" href="css/daily-sales.css?v=3.1.0">
-<link rel="stylesheet" href="css/management-dashboard.css?v=3.1.0">
-<link rel="stylesheet" href="css/app.css?v=3.1.0">
-<link rel="stylesheet" href="css/dashboard.css?v=3.1.0">
-<link rel="stylesheet" href="css/modules.css?v=3.1.0">
+<link rel="stylesheet" href="css/user-management.css?v=3.2.0">
+<link rel="stylesheet" href="css/daily-sales.css?v=3.2.0">
+<link rel="stylesheet" href="css/management-dashboard.css?v=3.2.0">
+<link rel="stylesheet" href="css/app.css?v=3.2.0">
+<link rel="stylesheet" href="css/dashboard.css?v=3.2.0">
+<link rel="stylesheet" href="css/modules.css?v=3.2.0">
 </head>
 
 <body class="is-booting">
@@ -208,35 +208,85 @@ try{ if(localStorage.getItem("storeAppsSidebar")==="collapsed") document.documen
                     <div>
                         <h1 class="page-title">Manual OT Claim</h1>
                     </div>
-                </div>
-
-                <div class="ot-type-card">
-                    <label class="field-label" for="employeeType">Employee Type</label>
-
-                    <div class="segmented" role="tablist" aria-label="Employee type">
-                        <button type="button" role="tab" class="segmented-btn" data-employee-type="Full Timer">
-                            <i class="fa-solid fa-user-tie"></i><span>Full Timer</span>
-                        </button>
-                        <button type="button" role="tab" class="segmented-btn" data-employee-type="Part Timer">
-                            <i class="fa-solid fa-user-clock"></i><span>Part Timer</span>
-                        </button>
-                        <button type="button" role="tab" class="segmented-btn" data-employee-type="Foreign Worker">
-                            <i class="fa-solid fa-earth-asia"></i><span>Foreign Worker</span>
+                    <div class="page-actions">
+                        <button type="button" id="otAddBtn" class="btn-primary" aria-controls="otFormWrap" aria-expanded="false">
+                            <i class="fa-solid fa-plus" aria-hidden="true"></i>Add OT Claim
                         </button>
                     </div>
-
-                    <!-- Source of truth for the existing OT logic (kept, visually hidden) -->
-                    <select id="employeeType" class="visually-hidden" tabindex="-1" aria-hidden="true">
-                        <option value="">Select Employee Type</option>
-                        <option value="Full Timer">Full Timer</option>
-                        <option value="Part Timer">Part Timer</option>
-                        <option value="Foreign Worker">Foreign Worker</option>
-                    </select>
                 </div>
 
-                <div id="fullTimerContainer"></div>
-                <div id="partTimerContainer"></div>
-                <div id="foreignWorkerContainer"></div>
+                <div class="sa-tabs" role="tablist" aria-label="Employee type">
+                    <button type="button" role="tab" class="sa-tab" data-employee-type="Full Timer" aria-selected="false">Full Timer <span class="otl-count"></span></button>
+                    <button type="button" role="tab" class="sa-tab" data-employee-type="Part Timer" aria-selected="false">Part Timer <span class="otl-count"></span></button>
+                    <button type="button" role="tab" class="sa-tab" data-employee-type="Foreign Worker" aria-selected="false">Foreign Worker <span class="otl-count"></span></button>
+                </div>
+
+                <!-- Source of truth for the existing OT logic (kept, visually hidden) -->
+                <select id="employeeType" class="visually-hidden" tabindex="-1" aria-hidden="true">
+                    <option value="">Select Employee Type</option>
+                    <option value="Full Timer">Full Timer</option>
+                    <option value="Part Timer">Part Timer</option>
+                    <option value="Foreign Worker">Foreign Worker</option>
+                </select>
+
+                <!-- ADD FORM (existing forms) -->
+                <div id="otFormWrap" class="otl-form-wrap" hidden>
+                    <div class="otl-form-head">
+                        <h2 id="otAddTitle">Add OT Claim</h2>
+                        <button type="button" id="otFormClose" class="btn-icon" aria-label="Close form">
+                            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <div id="fullTimerContainer"></div>
+                    <div id="partTimerContainer"></div>
+                    <div id="foreignWorkerContainer"></div>
+                </div>
+
+                <!-- FILTERS -->
+                <section class="sa-filters" aria-label="Filter claims">
+                    <div class="sa-filter-row">
+                        <label class="otl-field">Date from<input type="date" id="otDateFrom" class="sa-filter-ctl"></label>
+                        <label class="otl-field">Date to<input type="date" id="otDateTo" class="sa-filter-ctl"></label>
+                        <label class="sa-filter-ctl sa-filter-search otl-search">
+                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                            <input type="search" id="otSearch" placeholder="Employee ID, name or unit" autocomplete="off" aria-label="Search claims">
+                        </label>
+                        <button type="button" id="otRefresh" class="sa-filter-btn-outline"><i class="fa-solid fa-rotate" aria-hidden="true"></i>Refresh</button>
+                        <button type="button" id="otReset" class="sa-filter-btn">Reset</button>
+                    </div>
+                </section>
+
+                <!-- LIST -->
+                <section class="panel panel-flush otl-panel" aria-label="OT claims">
+                    <div class="panel-head">
+                        <div>
+                            <h3 id="otListTitle">Full Timer claims</h3>
+                            <p class="panel-sub" id="otListSummary">Loading…</p>
+                        </div>
+                    </div>
+                    <p id="otListNotice" class="otl-notice" hidden></p>
+                    <p id="otListEmpty" class="otl-empty" hidden>No claims between these dates.</p>
+                    <div class="table-wrap" id="otListWrap" hidden>
+                        <table class="data-table otl-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Employee ID</th>
+                                    <th>Employee Name</th>
+                                    <th>Unit</th>
+                                    <th class="otl-col-position">Position</th>
+                                    <th>First In</th>
+                                    <th>Last Out</th>
+                                    <th class="num">Work Hrs</th>
+                                    <th class="num">Approved OT</th>
+                                    <th>Reason</th>
+                                </tr>
+                            </thead>
+                            <tbody id="otListBody"></tbody>
+                            <tfoot id="otListFoot"></tfoot>
+                        </table>
+                    </div>
+                </section>
             </section>
 
             <footer class="app-footer">
@@ -290,23 +340,24 @@ try{ if(localStorage.getItem("storeAppsSidebar")==="collapsed") document.documen
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-<script src="js/config.js?v=3.1.0"></script>
-<script src="js/api.js?v=3.1.0"></script>
-<script src="js/store-dates.js?v=3.1.0"></script>
-<script src="js/ui.js?v=3.1.0"></script>
-<script src="js/roles.js?v=3.1.0"></script>
-<script src="js/router.js?v=3.1.0"></script>
-<script src="js/auth.js?v=3.1.0"></script>
-<script src="js/calculator.js?v=3.1.0"></script>
-<script src="js/save.js?v=3.1.0"></script>
-<script src="js/account.js?v=3.1.0"></script>
-<script src="js/script-search.js?v=3.1.0"></script>
-<script src="js/user-management.js?v=3.1.0"></script>
-<script src="js/daily-sales.js?v=3.1.0"></script>
-<script src="js/management-dashboard.js?v=3.1.0"></script>
-<script src="js/home-dashboard.js?v=3.1.0"></script>
-<script src="js/attendance.js?v=3.1.0"></script>
-<script src="js/script-init.js?v=3.1.0"></script>
+<script src="js/config.js?v=3.2.0"></script>
+<script src="js/api.js?v=3.2.0"></script>
+<script src="js/store-dates.js?v=3.2.0"></script>
+<script src="js/ui.js?v=3.2.0"></script>
+<script src="js/roles.js?v=3.2.0"></script>
+<script src="js/router.js?v=3.2.0"></script>
+<script src="js/auth.js?v=3.2.0"></script>
+<script src="js/calculator.js?v=3.2.0"></script>
+<script src="js/save.js?v=3.2.0"></script>
+<script src="js/account.js?v=3.2.0"></script>
+<script src="js/script-search.js?v=3.2.0"></script>
+<script src="js/user-management.js?v=3.2.0"></script>
+<script src="js/daily-sales.js?v=3.2.0"></script>
+<script src="js/management-dashboard.js?v=3.2.0"></script>
+<script src="js/home-dashboard.js?v=3.2.0"></script>
+<script src="js/attendance.js?v=3.2.0"></script>
+<script src="js/ot-list.js?v=3.2.0"></script>
+<script src="js/script-init.js?v=3.2.0"></script>
 
 </body>
 </html>
