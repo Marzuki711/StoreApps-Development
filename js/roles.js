@@ -253,6 +253,25 @@ function applyPermissionAccess(){
    ROLE ACCESS
 ========================================== */
 
+/* "AHMAD MARZUKI BIN AHMAD ASRI" -> "Ahmad Marzuki Bin Ahmad Asri" */
+function formatPersonName(name){
+    const value = String(name || "").trim().replace(/\s+/g, " ");
+    if(value && value === value.toUpperCase()){
+        return value.toLowerCase().replace(/(^|[\s'\-\/])([a-z])/g, function(m, p, c){ return p + c.toUpperCase(); });
+    }
+    return value;
+}
+
+/* Short display name: the part before "bin/binti/a/l/a/p" (max two words),
+   otherwise up to three words (e.g. "Lim Wei Jie").
+   "Ahmad Marzuki Bin Ahmad Asri" -> "Ahmad Marzuki" */
+function shortPersonName(name){
+    const words = formatPersonName(name).split(" ");
+    const stop = words.findIndex(function(w){ return /^(bin|binti|bt|b\.|a\/l|a\/p|s\/o|d\/o)$/i.test(w); });
+    const given = stop > 0 ? words.slice(0, stop) : words;
+    return given.slice(0, stop > 0 ? 2 : 3).join(" ") || formatPersonName(name);
+}
+
 function updateUserDisplay(){
 
     const user = getCurrentUser();
@@ -261,31 +280,34 @@ function updateUserDisplay(){
         return;
     }
 
-    const fullName = String(
+    const fullName = formatPersonName(
         user.fullName ||
         user.name ||
         user.username ||
         "Store User"
-    ).trim();
+    );
+
+    const shortName = shortPersonName(fullName);
 
     const role = String(
         user.role || "User"
     ).trim();
 
-    /* Topbar account name */
+    /* Header account button: short name, full name on hover */
     const accountName =
         document.getElementById("accountName");
 
     if(accountName){
-        accountName.textContent = fullName;
+        accountName.textContent = shortName;
         accountName.title = fullName;
     }
 
-    /* Sidebar user name */
+    /* Sidebar card: short name; account dropdown header: full name */
     document
         .querySelectorAll("[data-user-name-display]")
         .forEach(function(element){
-            element.textContent = fullName;
+            const inDropdown = !!element.closest(".account-dropdown");
+            element.textContent = inDropdown ? fullName : shortName;
             element.title = fullName;
         });
 

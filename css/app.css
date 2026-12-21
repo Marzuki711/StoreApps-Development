@@ -124,8 +124,15 @@ img{ max-width:100%; }
     flex:0 0 var(--sidebar-w);
     width:var(--sidebar-w);
     height:100vh;
+    height:100dvh;
     display:flex; flex-direction:column;
-    padding:20px 14px 16px;
+    padding:18px 14px 14px;
+    overflow-y:auto;
+    overflow-x:hidden;
+    overscroll-behavior:contain;
+    /* Dark, thin scrollbar that only appears when needed (no grey Windows bar) */
+    scrollbar-width:thin;
+    scrollbar-color:transparent transparent;
     background:
         radial-gradient(120% 60% at 0% 0%, rgba(193,18,31,.18) 0%, rgba(193,18,31,0) 55%),
         linear-gradient(180deg,#0B1220 0%,#0E1626 100%);
@@ -134,9 +141,16 @@ img{ max-width:100%; }
     z-index:40;
 }
 
+.app-sidebar:hover{ scrollbar-color:rgba(255,255,255,.18) transparent; }
+.app-sidebar::-webkit-scrollbar{ width:6px; }
+.app-sidebar::-webkit-scrollbar-track{ background:transparent; }
+.app-sidebar::-webkit-scrollbar-thumb{ background:transparent; border-radius:6px; }
+.app-sidebar:hover::-webkit-scrollbar-thumb{ background:rgba(255,255,255,.18); }
+
 .app-brand{
+    flex:none;
     display:flex; align-items:center; gap:12px;
-    padding:4px 8px 20px;
+    padding:2px 8px 16px;
     border-bottom:1px solid rgba(255,255,255,.07);
 }
 
@@ -163,15 +177,13 @@ img{ max-width:100%; }
 .app-sidebar-close:hover{ background:rgba(255,255,255,.08); }
 
 .app-nav{
-    flex:1;
+    flex:1 0 auto;
     display:flex; flex-direction:column; gap:2px;
-    padding:14px 0;
-    overflow-y:auto;
-    scrollbar-width:thin;
+    padding:12px 0;
 }
 
 .app-nav-label{
-    padding:14px 12px 6px;
+    padding:12px 12px 4px;
     color:#64748B;
     font-size:11px; font-weight:700;
     letter-spacing:.08em; text-transform:uppercase;
@@ -180,7 +192,8 @@ img{ max-width:100%; }
 
 .sa-side-link{
     position:relative;
-    width:100%; min-height:42px;
+    width:100%; min-height:40px;
+    flex:none;
     display:flex; align-items:center; gap:12px;
     padding:0 12px;
     border:0; border-radius:10px;
@@ -190,7 +203,8 @@ img{ max-width:100%; }
     text-align:left;
     transition:background .15s,color .15s;
 }
-.sa-side-link i{ width:20px; text-align:center; font-size:16px; color:#94A3B8; transition:color .15s; }
+.sa-side-link span{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sa-side-link i{ width:20px; flex:none; text-align:center; font-size:16px; color:#94A3B8; transition:color .15s; }
 .sa-side-link:hover:not(:disabled){ background:rgba(255,255,255,.06); color:#fff; }
 .sa-side-link:hover:not(:disabled) i{ color:#fff; }
 
@@ -218,14 +232,16 @@ img{ max-width:100%; }
 }
 
 .app-sidebar-footer{
-    display:grid; gap:8px;
-    padding-top:14px;
+    flex:none;
+    display:grid; gap:6px;
+    margin-top:auto;
+    padding-top:12px;
     border-top:1px solid rgba(255,255,255,.07);
 }
 
 .app-user-card{
     display:flex; align-items:center; gap:10px;
-    padding:10px;
+    padding:9px 10px;
     border-radius:12px;
     background:rgba(255,255,255,.04);
     border:1px solid rgba(255,255,255,.06);
@@ -337,7 +353,7 @@ img{ max-width:100%; }
     display:grid; padding:10px 10px 12px;
     border-bottom:1px solid var(--line-2); margin-bottom:6px;
 }
-.account-dropdown-head strong{ color:var(--ink); font-size:13px; }
+.account-dropdown-head strong{ color:var(--ink); font-size:13px; line-height:1.35; }
 .account-dropdown-head span{ color:var(--muted); font-size:12px; }
 
 .account-dropdown button{
@@ -1013,6 +1029,20 @@ html.sa-loading-active,body.sa-loading-active{ overflow:hidden !important; }
     .stat-icon{ width:34px; height:34px; flex-basis:34px; }
 
     .modal-box{ padding:22px; }
+}
+
+/* Short screens (laptops, zoomed browsers): keep the whole menu visible */
+@media (min-width:1025px) and (max-height:820px){
+    .app-sidebar{ padding-top:14px; }
+    .app-brand{ padding-bottom:12px; }
+    .app-nav{ padding:8px 0; gap:1px; }
+    .app-nav-label{ padding:9px 12px 3px; }
+    .sa-side-link{ min-height:36px; font-size:13.5px; }
+    .app-user-card{ display:none; }   /* name + role are already in the header */
+}
+@media (min-width:1025px) and (max-height:640px){
+    .app-nav-label{ display:none; }
+    .app-nav{ gap:0; }
 }
 
 @media (prefers-reduced-motion:reduce){
