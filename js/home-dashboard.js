@@ -78,7 +78,7 @@ function homeWeeklyDates(endISO){
     return dates;
 }
 
-function homeWeeklyApsdFromResponses(responses,totalStores){
+function homeWeeklyApsdFromResponses(responses,totalStores,dates,stores){
     const storeCount = Number(totalStores) || 0;
     if(!storeCount) return { sales:0, customer:0 };
 
@@ -99,10 +99,15 @@ function homeWeeklyApsdFromResponses(responses,totalStores){
         });
     });
 
-    // APSD is based on ALL stores and ALL 7 days in the period.
-    // A store that has not submitted contributes zero for that day;
-    // the denominator remains total stores x 7.
-    const denominator = storeCount * 7;
+    // APSD is based on every store that was OPEN on each day of the period.
+    // A store that has not submitted contributes zero for that day; a store
+    // before its Opening Date is not counted at all.
+    const denominator =
+        Array.isArray(dates) && Array.isArray(stores) && typeof storeOpenDays === "function"
+            ? storeOpenDays(stores, dates)
+            : storeCount * 7;
+
+    if(!denominator) return { sales:0, customer:0 };
 
     return {
         sales: sales / denominator,
@@ -548,11 +553,13 @@ async function homeLoadMtdStorePerformance(selectedDate, username, role){
     });
 
     const monthStart=dates[0];
-    const records=homeSalesStores.map(store=>{
+    /* Stores that open after the selected date are not listed. */
+    const mtdStores=typeof storesOpenOn==="function" ? storesOpenOn(homeSalesStores,selectedDate) : homeSalesStores;
+    const records=mtdStores.map(store=>{
         const key=homeStoreKey(store.storeNo);
         const mtdSales=salesByStore.get(key)||0;
         const customer=customerByStore.get(key)||0;
-        const openingISO=homeParseDateISO(store.openingDate);
+        const openingISO=typeof storeOpeningISO==="function" ? storeOpeningISO(store) : homeParseDateISO(store.openingDate);
         const activeStart=(openingISO && openingISO > monthStart) ? openingISO : monthStart;
         const activeDays=homeCalendarDaysInclusive(activeStart,selectedDate) || dates.length;
         const apsdSales=activeDays>0 ? mtdSales/activeDays : 0;
@@ -663,7 +670,18 @@ async function loadHomeSalesDashboard(dateOverride=""){
                 ? listResponse.rows
                 : [];
 
-        const totalStores = homeSalesStores.length;
+        /* Only stores already open on the selected date (Opening Date rule). */
+        const openStores =
+            typeof storesOpenOn === "function"
+                ? storesOpenOn(homeSalesStores, homeSalesDate)
+                : homeSalesStores;
+
+        const totalStores = openStores.length;
+
+        const previousOpenStores =
+            typeof storesOpenOn === "function"
+                ? storesOpenOn(homeSalesStores, previousWeekDate)
+                : homeSalesStores;
 
         /*
          * ADDITIVE WEEKLY APSD COMPARISON
@@ -679,13 +697,17 @@ async function loadHomeSalesDashboard(dateOverride=""){
             const weeklyApsd =
                 homeWeeklyApsdFromResponses(
                     currentWeekResponses,
-                    totalStores
+                    totalStores,
+                    currentWeekDates,
+                    homeSalesStores
                 );
 
             const lastWeeklyApsd =
                 homeWeeklyApsdFromResponses(
                     lastWeekResponses,
-                    totalStores
+                    totalStores,
+                    lastWeekDates,
+                    homeSalesStores
                 );
 
             /*
@@ -774,14 +796,17 @@ async function loadHomeSalesDashboard(dateOverride=""){
                     0
                 );
 
+            /* Stores open on that earlier date, not today's count. */
+            const previousStores = previousOpenStores.length;
+
             const previousApsdSales =
-                totalStores
-                    ? previousMerchandiseSales / totalStores
+                previousStores
+                    ? previousMerchandiseSales / previousStores
                     : 0;
 
             const previousApsdCustomer =
-                totalStores
-                    ? previousCustomer / totalStores
+                previousStores
+                    ? previousCustomer / previousStores
                     : 0;
 
             /*
@@ -789,7 +814,7 @@ async function loadHomeSalesDashboard(dateOverride=""){
              * It is calculated for ALL stores, not only submitted stores.
              */
             const totalBudget =
-                homeSalesStores.reduce(
+                openStores.reduce(
                     (sum,s) =>
                         sum +
                         (

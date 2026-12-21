@@ -119,6 +119,7 @@ function mgmtStoreBudget(store){
 }
 
 function mgmtOpeningISO(store){
+    if(typeof storeOpeningISO==="function") return storeOpeningISO(store);
     const raw=String(store?.openingDate||"").trim();
     if(/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
     const m=raw.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
@@ -294,7 +295,9 @@ async function loadManagementSalesDashboard(dateOverride=""){
         const storesResponse=await callDailySalesAPI("getDailySalesStores",{username,role});
         if(!storesResponse?.status) throw new Error(storesResponse?.message||"Unable to load store budget data.");
 
-        const stores=Array.isArray(storesResponse.stores)?storesResponse.stores:[];
+        /* Opening Date rule: stores that open after the selected date are left out. */
+        const allStores=Array.isArray(storesResponse.stores)?storesResponse.stores:[];
+        const stores=typeof storesOpenOn==="function" ? storesOpenOn(allStores,selected) : allStores;
         const monthStart=mgmtMonthStart(selected);
         const monthDates=mgmtDatesBetween(monthStart,selected);
         const currentWeekStart=mgmtAddDays(selected,-6);
@@ -321,10 +324,16 @@ async function loadManagementSalesDashboard(dateOverride=""){
         let mtdBudget=0;
         let mtdActiveStoreDays=0;
 
+        const monthEnd=mgmtAddDays(monthStart,mgmtDaysInMonth(selected)-1);
+        let proratedStores=0;
+
         stores.forEach(store=>{
             const budget=mgmtStoreBudget(store);
             totalDailyBudget += budget;
-            totalMonthlyBudget += budget * mgmtDaysInMonth(selected);
+            /* A store that opened this month is budgeted from its Opening Date. */
+            const monthDays=mgmtActiveStoreDays(store,monthStart,monthEnd);
+            if(monthDays < mgmtDaysInMonth(selected)) proratedStores++;
+            totalMonthlyBudget += budget * monthDays;
             const activeDays=mgmtActiveStoreDays(store,monthStart,selected);
             mtdBudget += budget * activeDays;
             mtdActiveStoreDays += activeDays;
@@ -348,7 +357,9 @@ async function loadManagementSalesDashboard(dateOverride=""){
 
         mgmtSetText("mgmtSalesPeriod",`Through ${mgmtDisplayDate(selected)}`);
         mgmtSetText("mgmtTotalBudget",mgmtMoney(totalMonthlyBudget));
-        mgmtSetText("mgmtTotalBudgetNote",`${mgmtDaysInMonth(selected)} days × ${mgmtMoney(totalDailyBudget)} daily store budget`);
+        mgmtSetText("mgmtTotalBudgetNote", proratedStores
+            ? `${stores.length} stores · ${proratedStores} budgeted from Opening Date`
+            : `${mgmtDaysInMonth(selected)} days × ${mgmtMoney(totalDailyBudget)} daily store budget`);
 
         mgmtSetText("mgmtApsdBudget",mgmtMoney(apsdBudget));
         mgmtSetText("mgmtApsdSales",mgmtMoney(apsdSales));
