@@ -26,12 +26,12 @@ try{ if(localStorage.getItem("storeAppsSidebar")==="collapsed") document.documen
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 
 <!-- Module styles (kept), then the design system last so it wins. -->
-<link rel="stylesheet" href="css/user-management.css?v=2.8.0">
-<link rel="stylesheet" href="css/daily-sales.css?v=2.8.0">
-<link rel="stylesheet" href="css/management-dashboard.css?v=2.8.0">
-<link rel="stylesheet" href="css/app.css?v=2.8.0">
-<link rel="stylesheet" href="css/dashboard.css?v=2.8.0">
-<link rel="stylesheet" href="css/modules.css?v=2.8.0">
+<link rel="stylesheet" href="css/user-management.css?v=2.9.0">
+<link rel="stylesheet" href="css/daily-sales.css?v=2.9.0">
+<link rel="stylesheet" href="css/management-dashboard.css?v=2.9.0">
+<link rel="stylesheet" href="css/app.css?v=2.9.0">
+<link rel="stylesheet" href="css/dashboard.css?v=2.9.0">
+<link rel="stylesheet" href="css/modules.css?v=2.9.0">
 </head>
 
 <body class="is-booting">
@@ -103,12 +103,14 @@ try{ if(localStorage.getItem("storeAppsSidebar")==="collapsed") document.documen
                 <i class="fa-solid fa-clipboard-list"></i><span>Manual OT Claim</span>
             </button>
 
-            <button class="sa-side-link" type="button" data-permission="employee_database" disabled>
-                <i class="fa-regular fa-user"></i><span>Employee</span><em class="app-soon">Soon</em>
-            </button>
-
             <button class="sa-side-link" type="button" data-permission="reports" disabled>
                 <i class="fa-solid fa-chart-pie"></i><span>Reports</span><em class="app-soon">Soon</em>
+            </button>
+
+            <div class="app-nav-label" data-permission="employee_database">Employee</div>
+
+            <button class="sa-side-link" type="button" data-view="attendance" data-permission="employee_database">
+                <i class="fa-solid fa-user-clock"></i><span>Attendance</span>
             </button>
 
             <div class="app-nav-label">Administration</div>
@@ -192,6 +194,9 @@ try{ if(localStorage.getItem("storeAppsSidebar")==="collapsed") document.documen
 
             <!-- DAILY SALES -->
             <section id="dailySalesContainer" class="app-view" data-view-name="daily-sales" hidden></section>
+
+            <!-- EMPLOYEE › ATTENDANCE -->
+            <section id="attendanceContainer" class="app-view" data-view-name="attendance" hidden></section>
 
             <!-- USER MANAGEMENT -->
             <section id="userManagementContainer" class="app-view" data-view-name="user-management" hidden></section>
@@ -285,22 +290,23 @@ try{ if(localStorage.getItem("storeAppsSidebar")==="collapsed") document.documen
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-<script src="js/config.js?v=2.8.0"></script>
-<script src="js/api.js?v=2.8.0"></script>
-<script src="js/store-dates.js?v=2.8.0"></script>
-<script src="js/ui.js?v=2.8.0"></script>
-<script src="js/roles.js?v=2.8.0"></script>
-<script src="js/router.js?v=2.8.0"></script>
-<script src="js/auth.js?v=2.8.0"></script>
-<script src="js/calculator.js?v=2.8.0"></script>
-<script src="js/save.js?v=2.8.0"></script>
-<script src="js/account.js?v=2.8.0"></script>
-<script src="js/script-search.js?v=2.8.0"></script>
-<script src="js/user-management.js?v=2.8.0"></script>
-<script src="js/daily-sales.js?v=2.8.0"></script>
-<script src="js/management-dashboard.js?v=2.8.0"></script>
-<script src="js/home-dashboard.js?v=2.8.0"></script>
-<script src="js/script-init.js?v=2.8.0"></script>
+<script src="js/config.js?v=2.9.0"></script>
+<script src="js/api.js?v=2.9.0"></script>
+<script src="js/store-dates.js?v=2.9.0"></script>
+<script src="js/ui.js?v=2.9.0"></script>
+<script src="js/roles.js?v=2.9.0"></script>
+<script src="js/router.js?v=2.9.0"></script>
+<script src="js/auth.js?v=2.9.0"></script>
+<script src="js/calculator.js?v=2.9.0"></script>
+<script src="js/save.js?v=2.9.0"></script>
+<script src="js/account.js?v=2.9.0"></script>
+<script src="js/script-search.js?v=2.9.0"></script>
+<script src="js/user-management.js?v=2.9.0"></script>
+<script src="js/daily-sales.js?v=2.9.0"></script>
+<script src="js/management-dashboard.js?v=2.9.0"></script>
+<script src="js/home-dashboard.js?v=2.9.0"></script>
+<script src="js/attendance.js?v=2.9.0"></script>
+<script src="js/script-init.js?v=2.9.0"></script>
 
 </body>
 </html>

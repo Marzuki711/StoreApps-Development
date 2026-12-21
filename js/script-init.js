@@ -28,7 +28,8 @@ async function initializeApplication(){
             loadComponent("components/foreignworker.html","foreignWorkerContainer"),
             loadComponent("components/user-management.html","userManagementContainer"),
             loadComponent("components/daily-sales.html","dailySalesContainer"),
-            loadComponent("components/management.html","managementContainer")
+            loadComponent("components/management.html","managementContainer"),
+            loadComponent("components/attendance.html","attendanceContainer")
         ]);
 
         if(typeof initRouter === "function") initRouter();
@@ -167,6 +168,7 @@ async function initializeApplication(){
                 "management": openManagement,
                 "daily-sales": () => openDailySales(),
                 "manual-ot": openManualOT,
+                "attendance": () => openAttendance(),
                 "user-management": openUserManagement
             };
 
