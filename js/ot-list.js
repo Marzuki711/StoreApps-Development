@@ -178,6 +178,8 @@ function otListRender(){
         .sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name));
 
     const isFT = type === "Full Timer";
+    const otHead = otlEl("otListOtHead");
+    if(otHead) otHead.textContent = type === "Part Timer" ? "After 8 Hrs" : "Approved OT";
     document.querySelectorAll(".otl-col-position").forEach(el => { el.hidden = !isFT; });
 
     otlEl("otListTitle").textContent = `${type} claims`;
@@ -187,7 +189,7 @@ function otListRender(){
     const totalWh = rows.reduce((t, r) => t + r.workHours, 0);
     otlEl("otListSummary").textContent = otListState.loading
         ? "Loading…"
-        : `${rows.length} claim${rows.length === 1 ? "" : "s"} · ${otlDmy(from)} – ${otlDmy(to)} · ${totalOt.toFixed(1)} hrs approved OT`;
+        : `${rows.length} claim${rows.length === 1 ? "" : "s"} · ${otlDmy(from)} – ${otlDmy(to)} · ${totalOt.toFixed(1)} hrs ${type === "Part Timer" ? "after 8 hours" : "approved OT"}`;
 
     const notice = otlEl("otListNotice");
     notice.hidden = otListState.source === "server" || otListState.loading || !otListState.source;
