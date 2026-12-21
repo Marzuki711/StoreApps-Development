@@ -1,115 +1,137 @@
 /**
- * STORE APPS — backend action "getOtClaims" (Manual OT Claim list, app v3.2)
+ * STORE APPS — backend action "getOtClaims" (Manual OT Claim list, app v3.2+)
  *
- * HOW TO INSTALL (main Apps Script project, the one that has "saveData"):
- * 1. Paste this whole file into the project (File › New › Script).
- * 2. In doPost, where the other actions are handled, add:
+ * Matches the column layout written by saveData() in Code.gs:
+ *   Full Timer     (17 cols): Unit, Employee ID, Name, Position, Actual Date, First In, Last Out,
+ *                              Work Hours, App Hours, Approved OT, PH, Rest Day, Night Shift,
+ *                              Reason, Report No, Reason OT, Remark
+ *   Part Timer     (17 cols): Unit, Employee ID, Name, Actual Date, First In, Last Out, Work Hours,
+ *                              Floor Hours, 1st 4, 2nd 4, After 8, PH, Rest Day, Reason, Report No,
+ *                              Reason OT, Remark
+ *   Foreign Worker (19 cols): OM, FM, Unit, Employee ID, Name, Position, Actual Date, First In,
+ *                              Last Out, Work Hours, App Hours, Approved OT, PH, Rest Day,
+ *                              Replacement Leave, Reason, Report No, Reason OT, Remark
  *
- *        case "getOtClaims":
- *          return jsonOutput_(getOtClaims(data));     // use your project's own JSON helper
+ * INSTALL (main Apps Script project — the one with saveData):
+ * 1. Add a new script file "OtClaims" and paste this whole file.
+ * 2. In Code.gs › doPost, before `default:`, add:
  *
- *    (if doPost uses if/else: `if (action === "getOtClaims") return ...getOtClaims(data)...`)
- * 3. Check OT_CLAIM_SHEETS below: the sheet name(s) where saveData writes the claims.
- * 4. Deploy › Manage deployments › Edit › Version: New version › Deploy (same URL).
+ *      case "getOtClaims":
  *
- * Request  : { employeeType: "" | "Full Timer" | "Part Timer" | "Foreign Worker",
- *              dateFrom: "yyyy-mm-dd", dateTo: "yyyy-mm-dd", username, role }
- * Response : { status: true, rows: [ { employeeType, actualDate, employeeId, employeeName,
- *              unit, position, firstIn, lastOut, workHours, approvedOT, reasonOT } ] }
+ *        return ContentService
+ *          .createTextOutput(
+ *            JSON.stringify(
+ *              getOtClaims(request.data)
+ *            )
+ *          )
+ *          .setMimeType(ContentService.MimeType.JSON);
+ *
+ * 3. Deploy › Manage deployments › (pencil) Edit › Version: New version › Deploy.
+ *    Keep the same deployment so the /exec URL does not change.
+ *
+ * Request : { employeeType: "" (all) | "Full Timer" | "Part Timer" | "Foreign Worker",
+ *             dateFrom: "yyyy-mm-dd", dateTo: "yyyy-mm-dd" }
+ * Response: { status: true, rows: [...] }  — Part Timer "approvedOT" = After 8 hours.
  */
 
-/* Sheet that holds each employee type's claims. If all types are in ONE sheet,
-   put the same name three times — the "Employee Type" column is then used. */
-var OT_CLAIM_SHEETS = {
-  "Full Timer": "Full Timer",
-  "Part Timer": "Part Timer",
-  "Foreign Worker": "Foreign Worker"
-};
-
-/* Header names accepted for each field (case and spaces ignored). */
-var OT_CLAIM_HEADERS = {
-  employeeType: ["employee type", "employeetype", "type"],
-  actualDate:   ["actual date", "actualdate", "date"],
-  employeeId:   ["employee id", "employeeid", "employee no", "staff id"],
-  employeeName: ["employee name", "employeename", "name"],
-  unit:         ["unit", "store", "store no"],
-  position:     ["position"],
-  firstIn:      ["first in", "firstin"],
-  lastOut:      ["last out", "lastout"],
-  workHours:    ["work hours", "workhours", "work hour"],
-  approvedOT:   ["approved ot", "approvedot", "approve ot"],
-  reasonOT:     ["reason for overtime", "reasonot", "reason ot", "reason"]
+var OT_CLAIM_LAYOUT = {
+  "Full Timer": {
+    sheet: function () { return CONFIG.SHEETS.FULL_TIMER; }, width: 17,
+    col: { unit: 0, employeeId: 1, employeeName: 2, position: 3, actualDate: 4, firstIn: 5, lastOut: 6,
+           workHours: 7, approvedOT: 9, reasonOT: 15 }
+  },
+  "Part Timer": {
+    sheet: function () { return CONFIG.SHEETS.PART_TIMER; }, width: 17,
+    col: { unit: 0, employeeId: 1, employeeName: 2, actualDate: 3, firstIn: 4, lastOut: 5,
+           workHours: 6, approvedOT: 10, reasonOT: 15 }
+  },
+  "Foreign Worker": {
+    sheet: function () { return CONFIG.SHEETS.FOREIGN_WORKER; }, width: 19,
+    col: { unit: 2, employeeId: 3, employeeName: 4, position: 5, actualDate: 6, firstIn: 7, lastOut: 8,
+           workHours: 9, approvedOT: 11, reasonOT: 17 }
+  }
 };
 
 function getOtClaims(data) {
-  data = data || {};
-  var from = String(data.dateFrom || "");
-  var to = String(data.dateTo || "");
-  var wanted = String(data.employeeType || "");
-  var tz = Session.getScriptTimeZone();
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var rows = [];
-  var done = {};
 
-  Object.keys(OT_CLAIM_SHEETS).forEach(function (type) {
-    if (wanted && wanted !== type) return;
-    var name = OT_CLAIM_SHEETS[type];
-    var sheet = ss.getSheetByName(name);
-    if (!sheet || done[name]) return;
-    done[name] = true;
+  try {
 
-    var values = sheet.getDataRange().getValues();
-    if (values.length < 2) return;
+    data = data || {};
+    var from = String(data.dateFrom || "");
+    var to = String(data.dateTo || "");
+    var wanted = String(data.employeeType || "");
+    var tz = Session.getScriptTimeZone();
+    var ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+    var rows = [];
 
-    var norm = function (h) { return String(h).toLowerCase().replace(/\s+/g, " ").trim(); };
-    var header = values[0].map(norm);
-    var col = {};
-    Object.keys(OT_CLAIM_HEADERS).forEach(function (key) {
-      col[key] = -1;
-      OT_CLAIM_HEADERS[key].some(function (h) {
-        var i = header.indexOf(h);
-        if (i >= 0) { col[key] = i; return true; }
-        return false;
-      });
-    });
-
-    var cell = function (row, key) { return col[key] >= 0 ? row[col[key]] : ""; };
     var iso = function (v) {
       if (v instanceof Date) return Utilities.formatDate(v, tz, "yyyy-MM-dd");
-      var s = String(v || "");
-      var m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      var s = String(v || "").trim();
+      var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (m) return m[1] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[3]).slice(-2);
+      m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
       if (m) return m[3] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[1]).slice(-2);
-      return s.slice(0, 10);
+      return "";
     };
     var hhmm = function (v) {
       if (v instanceof Date) return Utilities.formatDate(v, tz, "HH:mm");
-      return String(v || "");
+      return String(v || "").trim();
+    };
+    var num = function (v) {
+      var n = parseFloat(String(v === null || v === undefined ? "" : v).replace(/,/g, ""));
+      return isFinite(n) ? n : 0;
     };
 
-    for (var r = 1; r < values.length; r++) {
-      var row = values[r];
-      var date = iso(cell(row, "actualDate"));
-      if (!date) continue;
-      if (from && date < from) continue;
-      if (to && date > to) continue;
-      var rowType = String(cell(row, "employeeType") || type);
-      if (wanted && rowType !== wanted) continue;
+    Object.keys(OT_CLAIM_LAYOUT).forEach(function (type) {
 
-      rows.push({
-        employeeType: rowType,
-        actualDate: date,
-        employeeId: String(cell(row, "employeeId")),
-        employeeName: String(cell(row, "employeeName")),
-        unit: String(cell(row, "unit")),
-        position: String(cell(row, "position")),
-        firstIn: hhmm(cell(row, "firstIn")),
-        lastOut: hhmm(cell(row, "lastOut")),
-        workHours: Number(cell(row, "workHours")) || 0,
-        approvedOT: Number(cell(row, "approvedOT")) || 0,
-        reasonOT: String(cell(row, "reasonOT"))
+      if (wanted && wanted !== type) return;
+
+      var layout = OT_CLAIM_LAYOUT[type];
+      var sheet = ss.getSheetByName(layout.sheet());
+      if (!sheet) return;
+
+      var lastRow = sheet.getLastRow();
+      if (lastRow < 2) return;
+
+      var values = sheet.getRange(2, 1, lastRow - 1, layout.width).getValues();
+      var c = layout.col;
+
+      values.forEach(function (row) {
+
+        var date = iso(row[c.actualDate]);
+        if (!date) return;
+        if (from && date < from) return;
+        if (to && date > to) return;
+
+        var id = String(row[c.employeeId] || "").trim();
+        if (!id) return;
+
+        rows.push({
+          employeeType: type,
+          actualDate: date,
+          employeeId: id,
+          employeeName: String(row[c.employeeName] || ""),
+          unit: String(row[c.unit] || ""),
+          position: c.position === undefined ? "" : String(row[c.position] || ""),
+          firstIn: hhmm(row[c.firstIn]),
+          lastOut: hhmm(row[c.lastOut]),
+          workHours: num(row[c.workHours]),
+          approvedOT: num(row[c.approvedOT]),
+          reasonOT: String(row[c.reasonOT] || "")
+        });
+
       });
-    }
-  });
 
-  return { status: true, rows: rows };
+    });
+
+    return { status: true, rows: rows };
+
+  } catch (err) {
+
+    Logger.log(err);
+
+    return { status: false, message: err.toString() };
+
+  }
+
 }
