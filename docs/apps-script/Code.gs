@@ -55,7 +55,9 @@ function saveData(obj){
 
     if(obj.employeeType=="Full Timer"){
 
-      sheet.getRange(lastRow,1,1,17).setValues([[
+      sheet.getRange(lastRow,1,1,19).setValues([[
+        obj.om,
+        obj.fm,
         obj.unit,
         obj.employeeId,
         obj.employeeName,
@@ -76,25 +78,25 @@ function saveData(obj){
       ]]);
 
       // Copy format daripada Row 2
-      sheet.getRange(2,1,1,17).copyTo(
-        sheet.getRange(lastRow,1,1,17),
+      sheet.getRange(2,1,1,19).copyTo(
+        sheet.getRange(lastRow,1,1,19),
         SpreadsheetApp.CopyPasteType.PASTE_FORMAT,
         false
       );
 
       // Alignment
-      sheet.getRange(lastRow,1,1,17)
+      sheet.getRange(lastRow,1,1,19)
         .setVerticalAlignment("middle")
         .setHorizontalAlignment("center");
 
       // Left Align
-      sheet.getRange(lastRow,3).setHorizontalAlignment("left");
-      sheet.getRange(lastRow,14).setHorizontalAlignment("left");
+      sheet.getRange(lastRow,5).setHorizontalAlignment("left");
       sheet.getRange(lastRow,16).setHorizontalAlignment("left");
-      sheet.getRange(lastRow,17).setHorizontalAlignment("left");
+      sheet.getRange(lastRow,18).setHorizontalAlignment("left");
+      sheet.getRange(lastRow,19).setHorizontalAlignment("left");
 
       // Wrap & Height
-      sheet.getRange(lastRow,1,1,17).setWrap(false);
+      sheet.getRange(lastRow,1,1,19).setWrap(false);
       sheet.setRowHeights(lastRow,1,30);
 
     }
@@ -105,7 +107,9 @@ function saveData(obj){
 
     else if(obj.employeeType=="Part Timer"){
 
-            sheet.getRange(lastRow,1,1,17).setValues([[
+            sheet.getRange(lastRow,1,1,19).setValues([[
+        obj.om,
+        obj.fm,
         obj.unit,
         obj.employeeId,
         obj.employeeName,
@@ -126,25 +130,25 @@ function saveData(obj){
       ]]);
 
       // Copy format daripada Row 2
-      sheet.getRange(2,1,1,17).copyTo(
-        sheet.getRange(lastRow,1,1,17),
+      sheet.getRange(2,1,1,19).copyTo(
+        sheet.getRange(lastRow,1,1,19),
         SpreadsheetApp.CopyPasteType.PASTE_FORMAT,
         false
       );
 
       // Alignment
-      sheet.getRange(lastRow,1,1,17)
+      sheet.getRange(lastRow,1,1,19)
         .setVerticalAlignment("middle")
         .setHorizontalAlignment("center");
 
       // Left Align
-      sheet.getRange(lastRow,3).setHorizontalAlignment("left");
-      sheet.getRange(lastRow,14).setHorizontalAlignment("left");
+      sheet.getRange(lastRow,5).setHorizontalAlignment("left");
       sheet.getRange(lastRow,16).setHorizontalAlignment("left");
-      sheet.getRange(lastRow,17).setHorizontalAlignment("left");
+      sheet.getRange(lastRow,18).setHorizontalAlignment("left");
+      sheet.getRange(lastRow,19).setHorizontalAlignment("left");
 
       // Wrap & Height
-      sheet.getRange(lastRow,1,1,17).setWrap(false);
+      sheet.getRange(lastRow,1,1,19).setWrap(false);
       sheet.setRowHeight(lastRow,30);
 
     }

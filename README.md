@@ -2,6 +2,11 @@
 
 Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, Management dashboard and User Management. Static front end (GitHub Pages / any static host) talking to two Google Apps Script Web Apps.
 
+## Version 3.4.0 — OM and FM for Full Timer and Part Timer
+
+- Full Timer and Part Timer forms have **OM** and **FM** fields (filled by Employee ID search, like Foreign Worker) and send them when saving.
+- Apps Script: the Full Timer and Part Timer sheets now start with **OM, FM** (columns A–B), so `saveData` writes 19 columns for them and `getOtClaims` reads the new positions (`docs/apps-script/Code.gs`, `getOtClaims.gs`). The OT list rows also carry `om` and `fm`.
+
 ## Version 3.3.0 — Contact Number for users
 
 - User Management has a **Contact Number** field (Add/Edit User) and column (click to call); search also matches it.

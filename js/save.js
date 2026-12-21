@@ -159,6 +159,8 @@ function saveFullTimer(){
 
     return submitOTClaim("fullTimerForm", "btnSaveFT", {
         employeeType: "Full Timer",
+        om: otVal("ft_om"),
+        fm: otVal("ft_fm"),
         unit: otVal("ft_unit"),
         employeeId: otVal("ft_employeeId"),
         employeeName: otVal("ft_employeeName"),
@@ -188,6 +190,8 @@ function savePartTimer(){
 
     return submitOTClaim("partTimerForm", "btnSavePT", {
         employeeType: "Part Timer",
+        om: otVal("pt_om"),
+        fm: otVal("pt_fm"),
         unit: otVal("pt_unit"),
         employeeId: otVal("pt_employeeId"),
         employeeName: otVal("pt_employeeName"),

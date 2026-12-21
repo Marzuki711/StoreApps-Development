@@ -2,10 +2,10 @@
  * STORE APPS — backend action "getOtClaims" (Manual OT Claim list, app v3.2+)
  *
  * Matches the column layout written by saveData() in Code.gs:
- *   Full Timer     (17 cols): Unit, Employee ID, Name, Position, Actual Date, First In, Last Out,
+ *   Full Timer     (19 cols): OM, FM, Unit, Employee ID, Name, Position, Actual Date, First In, Last Out,
  *                              Work Hours, App Hours, Approved OT, PH, Rest Day, Night Shift,
  *                              Reason, Report No, Reason OT, Remark
- *   Part Timer     (17 cols): Unit, Employee ID, Name, Actual Date, First In, Last Out, Work Hours,
+ *   Part Timer     (19 cols): OM, FM, Unit, Employee ID, Name, Actual Date, First In, Last Out, Work Hours,
  *                              Floor Hours, 1st 4, 2nd 4, After 8, PH, Rest Day, Reason, Report No,
  *                              Reason OT, Remark
  *   Foreign Worker (19 cols): OM, FM, Unit, Employee ID, Name, Position, Actual Date, First In,
@@ -36,18 +36,18 @@
 
 var OT_CLAIM_LAYOUT = {
   "Full Timer": {
-    sheet: function () { return CONFIG.SHEETS.FULL_TIMER; }, width: 17,
-    col: { unit: 0, employeeId: 1, employeeName: 2, position: 3, actualDate: 4, firstIn: 5, lastOut: 6,
-           workHours: 7, approvedOT: 9, reasonOT: 15 }
+    sheet: function () { return CONFIG.SHEETS.FULL_TIMER; }, width: 19,
+    col: { om: 0, fm: 1, unit: 2, employeeId: 3, employeeName: 4, position: 5, actualDate: 6, firstIn: 7,
+           lastOut: 8, workHours: 9, approvedOT: 11, reasonOT: 17 }
   },
   "Part Timer": {
-    sheet: function () { return CONFIG.SHEETS.PART_TIMER; }, width: 17,
-    col: { unit: 0, employeeId: 1, employeeName: 2, actualDate: 3, firstIn: 4, lastOut: 5,
-           workHours: 6, approvedOT: 10, reasonOT: 15 }
+    sheet: function () { return CONFIG.SHEETS.PART_TIMER; }, width: 19,
+    col: { om: 0, fm: 1, unit: 2, employeeId: 3, employeeName: 4, actualDate: 5, firstIn: 6, lastOut: 7,
+           workHours: 8, approvedOT: 12, reasonOT: 17 }
   },
   "Foreign Worker": {
     sheet: function () { return CONFIG.SHEETS.FOREIGN_WORKER; }, width: 19,
-    col: { unit: 2, employeeId: 3, employeeName: 4, position: 5, actualDate: 6, firstIn: 7, lastOut: 8,
+    col: { om: 0, fm: 1, unit: 2, employeeId: 3, employeeName: 4, position: 5, actualDate: 6, firstIn: 7, lastOut: 8,
            workHours: 9, approvedOT: 11, reasonOT: 17 }
   }
 };
@@ -112,6 +112,8 @@ function getOtClaims(data) {
           employeeId: id,
           employeeName: String(row[c.employeeName] || ""),
           unit: String(row[c.unit] || ""),
+          om: String(row[c.om] || ""),
+          fm: String(row[c.fm] || ""),
           position: c.position === undefined ? "" : String(row[c.position] || ""),
           firstIn: hhmm(row[c.firstIn]),
           lastOut: hhmm(row[c.lastOut]),
