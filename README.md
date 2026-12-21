@@ -2,6 +2,14 @@
 
 Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, Management dashboard and User Management. Static front end (GitHub Pages / any static host) talking to two Google Apps Script Web Apps.
 
+## Version 3.5.0 — Export Excel for Manual OT Claim
+
+- Manual OT Claim has an **Export Excel** button. It downloads the selected tab's claims (Full Timer, Part Timer or Foreign Worker) between Date from and Date to.
+- File name: `Manual OT Claim Rymnet_<Type>_<ddmmyyyy>-<ddmmyyyy>.xlsx`, e.g. `Manual OT Claim Rymnet_Full Timer_01122026-21122026.xlsx`.
+- Layout follows the Rymnet templates: the same 19 headers, yellow bold header row, thin borders, column widths, frozen panes, no gridlines, and date `d-mmm`, time `h:mm`, hours `0.0`. Foreign Worker keeps Remark hidden, as in its template.
+- The file is built in the browser (`js/xlsx-export.js`, no library).
+- Apps Script: `getOtClaims.gs` now returns every column by field name (`full: true`). Update `OtClaims.gs` and deploy a new version; until then Export shows a message asking for the update.
+
 ## Version 3.4.0 — OM and FM for Full Timer and Part Timer
 
 - Full Timer and Part Timer forms have **OM** and **FM** fields (filled by Employee ID search, like Foreign Worker) and send them when saving.

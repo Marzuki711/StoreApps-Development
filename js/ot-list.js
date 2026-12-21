@@ -7,6 +7,10 @@
  * filter. "Add OT Claim" opens the existing form; after a successful
  * save the form closes and the list reloads.
  *
+ * Export Excel: downloads the selected tab's claims between the
+ * selected dates as "Manual OT Claim Rymnet_<Type>_<ddmmyyyy>-<ddmmyyyy>.xlsx"
+ * in the same layout as the Rymnet templates (js/xlsx-export.js).
+ *
  * Data source: backend action "getOtClaims" (see
  * docs/apps-script/getOtClaims.gs). Until the backend has that action,
  * the list shows the claims saved from this device, with a notice.
@@ -15,7 +19,7 @@
 const OT_LOCAL_KEY_PREFIX = "storeAppsOtClaims:";
 const OT_LOCAL_DAYS = 62;
 
-let otListState = { from: "", to: "", q: "", rows: [], source: "", loading: false, seq: 0 };
+let otListState = { from: "", to: "", q: "", rows: [], source: "", full: false, loading: false, seq: 0 };
 let otListBound = false;
 
 function otlEl(id){ return document.getElementById(id); }
@@ -110,7 +114,8 @@ function otlRow(r){
         lastOut: otlTime(pick("lastOut", "Last Out")),
         workHours: otlNum(pick("workHours", "Work Hours")),
         ot: otlNum(pick("approvedOT", "Approved OT", "approvedOt", "otHours")),
-        reason: String(pick("reasonOT", "Reason For Overtime", "reason", "Reason")).trim()
+        reason: String(pick("reasonOT", "Reason For Overtime", "reason", "Reason")).trim(),
+        raw: r
     };
 }
 
@@ -150,8 +155,10 @@ async function otListLoad(){
     if(result && result.status && Array.isArray(result.rows || result.data)){
         otListState.rows = (result.rows || result.data).map(otlRow);
         otListState.source = "server";
+        otListState.full = result.full === true;   /* every column, needed for Export Excel */
     }else{
         otListState.rows = otlLocalRead().map(otlRow);
+        otListState.full = true;                   /* saved form data has every field */
         otListState.source = otlIsUnsupported(result) ? "local-nobackend" : "local-offline";
     }
 
@@ -292,6 +299,7 @@ function otListInit(){
     });
     otlEl("otSearch").addEventListener("input", e => { otListState.q = e.target.value; otListRender(); });
     otlEl("otRefresh").addEventListener("click", otListLoad);
+    otlEl("otExport").addEventListener("click", otExportExcel);
     otlEl("otReset").addEventListener("click", () => {
         const now = new Date();
         otListState.to = otlIso(now);
@@ -314,4 +322,134 @@ function otListTypeChanged(){
     if(!otlEl("otListBody")) return;
     otlEl("otAddTitle").textContent = `Add OT Claim · ${otlType()}`;
     otListRender();
+}
+
+/* ==========================================
+   EXPORT EXCEL (Rymnet template layout)
+========================================== */
+
+const OT_EXPORT_COLS_FT = [
+    { min: 1, max: 2, width: 25.57 }, { min: 3, max: 3, width: 6.86 }, { min: 4, max: 4, width: 10.86 },
+    { min: 5, max: 5, width: 45.71 }, { min: 6, max: 6, width: 14.14 }, { min: 7, max: 9, width: 7.86 },
+    { min: 10, max: 11, width: 9.43 }, { min: 12, max: 12, width: 10.43 }, { min: 13, max: 14, width: 12.14 },
+    { min: 15, max: 15, width: 11.86 }, { min: 16, max: 16, width: 67.29 }, { min: 17, max: 17, width: 18.86 },
+    { min: 18, max: 19, width: 57.57 }
+];
+
+const OT_EXPORT = {
+    "Full Timer": {
+        fields: ["om", "fm", "unit", "employeeId", "employeeName", "position", "actualDate", "firstIn", "lastOut",
+                 "workHours", "appHours", "approvedOT", "publicHoliday", "restDay", "nightShift", "reason",
+                 "reportNo", "reasonOT", "remark"],
+        header: ["OM", "FM", "Unit", "Employee ID", "Employee Name", "Postion", "Actual Date", "First In", "Last Out",
+                 "Work Hours", "App Work Hours", "Approved OT", "Public Holiday", "Restday", "Night Shift ", "Reason",
+                 "Report Number", "Reason for Overtime", "Remark"],
+        styles: ["text", "text", "int", "text", "text", "text", "date", "time", "time",
+                 "num1", "general", "general", "text", "text", "text", "text", "text", "text", "left"],
+        cols: OT_EXPORT_COLS_FT,
+        freeze: { col: 9, row: 1 },
+        rowHeight: 16.5
+    },
+    "Part Timer": {
+        fields: ["om", "fm", "unit", "employeeId", "employeeName", "actualDate", "firstIn", "lastOut", "workHours",
+                 "floorHours", "firstFour", "secondFour", "afterEight", "publicHoliday", "restDay", "reason",
+                 "reportNo", "reasonOT", "remark"],
+        header: ["OM", "FM", "Unit", "Employee ID", "Employee Name", "Actual Date", "First In", "Last Out", "Work Hours",
+                 "Work Hours", "1st 4 hrs", "2nd 4 hrs", "After 8 hrs", "Public Holiday", "Restday",
+                 "Reason Not Captured in System", "Report Number", "Reason for Overtime", "Remark"],
+        styles: ["text", "text", "general", "text", "text", "date", "time", "time", "num1",
+                 "num1", "num1", "num1", "num1", "text", "text", "text", "text", "text", "left"],
+        cols: [
+            { min: 1, max: 2, width: 25.57 }, { min: 3, max: 3, width: 6.86 }, { min: 4, max: 4, width: 10.86 },
+            { min: 5, max: 5, width: 39.29 }, { min: 6, max: 8, width: 7.86 }, { min: 9, max: 13, width: 9.43 },
+            { min: 14, max: 15, width: 13.86 }, { min: 16, max: 16, width: 69.86 }, { min: 17, max: 17, width: 18.86 },
+            { min: 18, max: 19, width: 57.57 }
+        ],
+        freeze: { col: 8, row: 1 },
+        rowHeight: 15
+    },
+    "Foreign Worker": {
+        fields: ["om", "fm", "unit", "employeeId", "employeeName", "position", "actualDate", "firstIn", "lastOut",
+                 "workHours", "appHours", "approvedOT", "publicHoliday", "restDay", "replacementLeave", "reason",
+                 "reportNo", "reasonOT", "remark"],
+        header: ["OM", "FM", "Unit", "Employee ID", "Employee Name", "Postion", "Actual Date", "First In", "Last Out",
+                 "Work Hours", "App Work Hours", "Approved OT", "Paid Public Holiday", "Restday",
+                 "Replacement Leave (PH)", "Reason", "Report Number", "Reason for Overtime", "Remark"],
+        styles: ["text", "text", "int", "text", "text", "text", "date", "time", "time",
+                 "num1", "general", "general", "text", "text", "text", "text", "text", "text", "left"],
+        cols: [
+            { min: 1, max: 2, width: 25.57 }, { min: 3, max: 3, width: 6.86 }, { min: 4, max: 4, width: 10.86 },
+            { min: 5, max: 5, width: 45.71 }, { min: 6, max: 6, width: 14.14 }, { min: 7, max: 9, width: 7.86 },
+            { min: 10, max: 11, width: 9.43 }, { min: 12, max: 12, width: 10.43 }, { min: 13, max: 14, width: 12.14 },
+            { min: 15, max: 15, width: 14.29 }, { min: 16, max: 16, width: 67.14 }, { min: 17, max: 17, width: 18.86 },
+            { min: 18, max: 18, width: 57.57 }, { min: 19, max: 19, width: 57.57, hidden: true }   /* Remark hidden, as in the template */
+        ],
+        freeze: { col: 9, row: 1 },
+        rowHeight: 16.5
+    }
+};
+
+/* yyyy-mm-dd → ddmmyyyy (file name) */
+function otlCompactDate(iso){
+    const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? m[3] + m[2] + m[1] : "";
+}
+
+function otlExportValue(row, field){
+    const raw = row.raw || {};
+    if(field === "actualDate") return row.date;
+    if(field === "firstIn" || field === "lastOut") return otlTime(raw[field]);
+    let v = raw[field];
+    if(v === undefined || v === null) return "";
+    if(field === "employeeId"){
+        v = String(v).trim();
+        return /^\d{1,7}$/.test(v) ? v.padStart(8, "0") : v;
+    }
+    return v;
+}
+
+function otExportExcel(){
+    const type = otlType();
+    const layout = OT_EXPORT[type];
+    const { from, to } = otListState;
+
+    if(!layout) return;
+    if(otListState.loading){
+        showError("Please wait, the claims are still loading.");
+        return;
+    }
+    if(!from || !to){
+        showError("Please select Date from and Date to.");
+        return;
+    }
+    if(otListState.source === "server" && !otListState.full){
+        showError("Export needs the latest OtClaims.gs in Apps Script (all columns). Please update it and deploy a new version.");
+        return;
+    }
+
+    const rows = otListState.rows
+        .filter(r => !r.type || r.type.toLowerCase() === type.toLowerCase())
+        .filter(r => r.date >= from && r.date <= to)
+        .sort((a, b) => a.date.localeCompare(b.date) || a.unit.localeCompare(b.unit, undefined, { numeric: true }) || a.name.localeCompare(b.name));
+
+    if(!rows.length){
+        showError(`No ${type} claims between ${otlDmy(from)} and ${otlDmy(to)}.`);
+        return;
+    }
+
+    const blob = saXlsxBlob({
+        sheetName: type,
+        cols: layout.cols,
+        freeze: layout.freeze,
+        headerHeight: 24,
+        rowHeight: layout.rowHeight,
+        header: layout.header,
+        styles: layout.styles,
+        rows: rows.map(r => layout.fields.map(f => otlExportValue(r, f)))
+    });
+
+    const fileName = `Manual OT Claim Rymnet_${type}_${otlCompactDate(from)}-${otlCompactDate(to)}.xlsx`;
+    saDownloadBlob(blob, fileName);
+
+    if(typeof showSuccess === "function") showSuccess(`Exported ${rows.length} ${type} claim${rows.length === 1 ? "" : "s"}.`);
 }
