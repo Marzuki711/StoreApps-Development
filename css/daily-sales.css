@@ -22,7 +22,7 @@
     font-size: 11px;
     font-weight: 800;
     letter-spacing: 2px;
-    color: #C1121F;
+    color: #0B7A3B;
     margin-bottom: 6px;
 }
 
@@ -113,7 +113,7 @@
 }
 
 .ds-field label span {
-    color: #C1121F;
+    color: #0B7A3B;
 }
 
 .ds-field input,
@@ -132,7 +132,7 @@
 
 .ds-field input:focus,
 .ds-field select:focus {
-    border-color: #C1121F;
+    border-color: #0B7A3B;
     box-shadow: 0 0 0 3px rgba(193, 18, 31, .08);
 }
 
@@ -153,7 +153,7 @@
 }
 
 .ds-primary-btn {
-    background: #C1121F;
+    background: #0B7A3B;
     color: #fff;
 }
 
@@ -460,7 +460,7 @@
     width: 0%;
     height: 100%;
     border-radius: inherit;
-    background: #C1121F;
+    background: #0B7A3B;
     transition: width .2s ease;
 }
 
@@ -550,7 +550,7 @@
 
 .ds-not-submitted-title i {
     margin-right: 7px;
-    color: #C1121F;
+    color: #0B7A3B;
 }
 
 .ds-not-submitted-subtitle {
@@ -606,7 +606,7 @@
 }
 
 .ds-not-submitted-share i {
-    color: #C1121F;
+    color: #0B7A3B;
     font-size: 12px;
 }
 

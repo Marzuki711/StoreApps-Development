@@ -72,7 +72,7 @@ async function otConfirmRepeat(data, previous){
         focusCancel: true,
         confirmButtonText: "Submit anyway",
         cancelButtonText: "Cancel",
-        confirmButtonColor: "#C1121F",
+        confirmButtonColor: "#0B7A3B",
         cancelButtonColor: "#64748B"
     });
 

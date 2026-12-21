@@ -1,20 +1,18 @@
 <!-- =========================================================
-     STORE APPS — EMPLOYEE › ATTENDANCE (v2.9)
-     Logic: js/attendance.js · Styles: css/modules.css (att-*)
+     STORE APPS — EMPLOYEE › ATTENDANCE (v3.0 design)
+     Logic: js/attendance.js · Styles: css/modules.css (att-*), css/app.css (sa-tabs, sa-filters)
      ========================================================= -->
 <div class="att-page">
 
     <div class="page-head">
         <div>
-            <h1 class="page-title">Attendance</h1>
+            <h1 class="page-title">Attendance Dashboard</h1>
             <p class="page-sub" id="attFileMeta" hidden></p>
         </div>
 
         <div class="page-actions">
-            <button type="button" id="attClear" class="btn-ghost" hidden>
-                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>Clear data
-            </button>
-            <button type="button" id="attImportBtn" class="btn-primary">
+            <div class="att-period" id="attPeriodTop" hidden>Period <strong id="attPeriodText"></strong></div>
+            <button type="button" id="attImportBtn" class="btn-primary att-import">
                 <i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>Import Excel
             </button>
             <input type="file" id="attFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
@@ -34,195 +32,288 @@
     <!-- DASHBOARD -->
     <div id="attDashboard" class="att-dashboard" hidden>
 
-        <div class="kpi-grid att-kpis">
-            <article class="kpi kpi-blue">
-                <div class="kpi-top">
-                    <span class="kpi-title">Total Stores</span>
-                    <span class="kpi-icon"><i class="fa-solid fa-store"></i></span>
-                </div>
-                <strong class="kpi-value" id="attKpiStores">0</strong>
-                <small class="kpi-foot" id="attKpiStoresFoot">Unique Section Code</small>
-            </article>
-
-            <article class="kpi kpi-amber">
-                <div class="kpi-top">
-                    <span class="kpi-title">Pending Verification</span>
-                    <span class="kpi-icon"><i class="fa-solid fa-hourglass-half"></i></span>
-                </div>
-                <strong class="kpi-value" id="attKpiPending">0</strong>
-                <small class="kpi-foot" id="attKpiPendingFoot">Status P</small>
-            </article>
-
-            <article class="kpi kpi-red">
-                <div class="kpi-top">
-                    <span class="kpi-title">Outstanding OT (hrs)</span>
-                    <span class="kpi-icon"><i class="fa-regular fa-clock"></i></span>
-                </div>
-                <strong class="kpi-value" id="attKpiOt">0.0</strong>
-                <small class="kpi-foot" id="attKpiOtFoot">Sum of Approve Ot</small>
-            </article>
+        <div class="sa-tabs" role="tablist" aria-label="Attendance views">
+            <button type="button" class="sa-tab" role="tab" id="attTab-summary" data-att-tab="summary" aria-controls="attPanel-summary" aria-selected="false">Executive Summary</button>
+            <button type="button" class="sa-tab" role="tab" id="attTab-verify" data-att-tab="verify" aria-controls="attPanel-verify" aria-selected="true">Verification Status</button>
+            <button type="button" class="sa-tab" role="tab" id="attTab-otj" data-att-tab="otj" aria-controls="attPanel-otj" aria-selected="false">OT Justification</button>
+            <button type="button" class="sa-tab" role="tab" id="attTab-details" data-att-tab="details" aria-controls="attPanel-details" aria-selected="false">Details</button>
         </div>
 
-        <div class="two-col att-verify">
-            <article class="panel">
-                <div class="panel-head">
-                    <div>
-                        <h3>Store Verification</h3>
+        <section class="sa-filters" aria-label="Filters">
+            <div class="sa-filter-row">
+                <select id="attStatus" class="sa-filter-ctl" aria-label="Verification status">
+                    <option value="all">All status</option>
+                    <option value="pending">Pending only</option>
+                    <option value="verified">Verified only</option>
+                </select>
+                <label class="sa-filter-ctl sa-filter-check"><input type="checkbox" id="attOtOnly">Stores with OT only</label>
+                <label class="sa-filter-ctl sa-filter-search">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <input type="search" id="attSearch" placeholder="Type a store number" autocomplete="off" inputmode="numeric" aria-label="Search store number">
+                </label>
+                <button type="button" id="attImportBtn2" class="sa-filter-btn-outline att-import">
+                    <i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>Import Excel
+                </button>
+                <button type="button" id="attClear" class="sa-filter-btn-outline" title="Remove the imported report from this device">
+                    <i class="fa-solid fa-trash-can" aria-hidden="true"></i>Clear data
+                </button>
+                <button type="button" id="attReset" class="sa-filter-btn">Reset all</button>
+            </div>
+            <div class="sa-filter-chips" id="attChips" hidden></div>
+        </section>
+
+        <div id="attPanel-summary" class="att-tabpanel" role="tabpanel" aria-labelledby="attTab-summary" hidden>
+            <div class="kpi-grid att-kpis att-kpis-4">
+                <article class="kpi kpi-blue">
+                    <div class="kpi-top">
+                        <span class="kpi-title">Total Stores</span>
+                        <span class="kpi-icon"><i class="fa-solid fa-store"></i></span>
                     </div>
-                </div>
-                <div class="submission">
-                    <div class="sa-donut att-donut" id="attStoreVerDonut">
-                        <div class="sa-donut-center">
-                            <strong id="attStoreVerPct">0%</strong>
-                            <span>verified</span>
+                    <strong class="kpi-value" id="attKpiStores">0</strong>
+                    <small class="kpi-foot" id="attKpiStoresFoot">Unique Section Code</small>
+                </article>
+
+                <article class="kpi kpi-amber">
+                    <div class="kpi-top">
+                        <span class="kpi-title">Pending Verification</span>
+                        <span class="kpi-icon"><i class="fa-solid fa-hourglass-half"></i></span>
+                    </div>
+                    <strong class="kpi-value" id="attKpiPending">0</strong>
+                    <small class="kpi-foot" id="attKpiPendingFoot">Status P</small>
+                </article>
+
+                <article class="kpi kpi-red">
+                    <div class="kpi-top">
+                        <span class="kpi-title">Approve OT (hrs)</span>
+                        <span class="kpi-icon"><i class="fa-regular fa-clock"></i></span>
+                    </div>
+                    <strong class="kpi-value" id="attKpiOt">0.0</strong>
+                    <small class="kpi-foot" id="attKpiOtFoot">Sum of Approve Ot</small>
+                </article>
+
+                <article class="kpi kpi-green" id="attKpiOtjCard">
+                    <div class="kpi-top">
+                        <span class="kpi-title">OT without justification</span>
+                    </div>
+                    <strong class="kpi-value" id="attKpiOtj">0 records</strong>
+                    <small class="kpi-foot">Approve Ot with Ot Justification = NO</small>
+                </article>
+            </div>
+
+            <div class="two-col att-verify">
+                <article class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <h3>Store Verification</h3>
                         </div>
                     </div>
-                    <div class="submission-info">
-                        <div class="submission-count">
-                            <strong id="attStoreVerDone">0</strong>
-                            <span>/ <b id="attStoreVerTotal">0</b> stores</span>
+                    <div class="submission">
+                        <div class="sa-donut att-donut" id="attStoreVerDonut">
+                            <div class="sa-donut-center">
+                                <strong id="attStoreVerPct">0%</strong>
+                                <span>verified</span>
+                            </div>
                         </div>
-                        <div class="legend">
-                            <span class="legend-item is-done"><i></i><b id="attStoreVerDoneLabel">0 VERIFIED</b></span>
-                            <button type="button" id="attStoreVerPendingBtn" class="legend-item is-pending legend-button" title="Show stores with pending verification" disabled><i></i><b id="attStoreVerPendingLabel">0 PENDING</b><span class="legend-more" aria-hidden="true">View <i class="fa-solid fa-chevron-right"></i></span></button>
-                        </div>
-                    </div>
-                </div>
-            </article>
-            <article class="panel">
-                <div class="panel-head">
-                    <div>
-                        <h3>Record Verification</h3>
-                    </div>
-                </div>
-                <div class="submission">
-                    <div class="sa-donut att-donut" id="attRecVerDonut">
-                        <div class="sa-donut-center">
-                            <strong id="attRecVerPct">0%</strong>
-                            <span>verified</span>
+                        <div class="submission-info">
+                            <div class="submission-count">
+                                <strong id="attStoreVerDone">0</strong>
+                                <span>/ <b id="attStoreVerTotal">0</b> stores</span>
+                            </div>
+                            <div class="legend">
+                                <span class="legend-item is-done"><i></i><b id="attStoreVerDoneLabel">0 VERIFIED</b></span>
+                                <button type="button" id="attStoreVerPendingBtn" class="legend-item is-pending legend-button" title="Show stores with pending verification" disabled><i></i><b id="attStoreVerPendingLabel">0 PENDING</b><span class="legend-more" aria-hidden="true">View <i class="fa-solid fa-chevron-right"></i></span></button>
+                            </div>
                         </div>
                     </div>
-                    <div class="submission-info">
-                        <div class="submission-count">
-                            <strong id="attRecVerDone">0</strong>
-                            <span>/ <b id="attRecVerTotal">0</b> records</span>
-                        </div>
-                        <div class="legend">
-                            <span class="legend-item is-done"><i></i><b id="attRecVerDoneLabel">0 VERIFIED</b></span>
-                            <button type="button" id="attRecVerPendingBtn" class="legend-item is-pending legend-button" title="Show stores with pending verification" disabled><i></i><b id="attRecVerPendingLabel">0 PENDING</b><span class="legend-more" aria-hidden="true">View <i class="fa-solid fa-chevron-right"></i></span></button>
+                </article>
+                <article class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <h3>Record Verification</h3>
                         </div>
                     </div>
-                </div>
-            </article>
+                    <div class="submission">
+                        <div class="sa-donut att-donut" id="attRecVerDonut">
+                            <div class="sa-donut-center">
+                                <strong id="attRecVerPct">0%</strong>
+                                <span>verified</span>
+                            </div>
+                        </div>
+                        <div class="submission-info">
+                            <div class="submission-count">
+                                <strong id="attRecVerDone">0</strong>
+                                <span>/ <b id="attRecVerTotal">0</b> records</span>
+                            </div>
+                            <div class="legend">
+                                <span class="legend-item is-done"><i></i><b id="attRecVerDoneLabel">0 VERIFIED</b></span>
+                                <button type="button" id="attRecVerPendingBtn" class="legend-item is-pending legend-button" title="Show stores with pending verification" disabled><i></i><b id="attRecVerPendingLabel">0 PENDING</b><span class="legend-more" aria-hidden="true">View <i class="fa-solid fa-chevron-right"></i></span></button>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            </div>
         </div>
 
-        <section class="panel panel-flush" aria-label="Attendance by Section Code">
-            <div class="panel-head">
-                <div>
-                    <h3>By Section Code</h3>
-                    <p class="panel-sub">Status P = Pending, V = Verified · click a pending store to see its records</p>
-                </div>
-                <div class="att-head-actions">
-                    <button type="button" id="attShareAll" class="att-wa-btn">
-                        <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>Share pending
-                    </button>
-                    <div class="mtd-status-filter" role="group" aria-label="Filter stores">
-                        <button type="button" class="is-active" data-att-filter="all" aria-pressed="true">All <b id="attCountAll">0</b></button>
-                        <button type="button" data-att-filter="pending" aria-pressed="false">With pending <b id="attCountPending">0</b></button>
+        <div id="attPanel-verify" class="att-tabpanel" role="tabpanel" aria-labelledby="attTab-verify">
+            <div class="kpi-grid att-kpis-2">
+                <article class="kpi kpi-green">
+                    <div class="kpi-top"><span class="kpi-title">Most records pending</span></div>
+                    <strong class="kpi-value" id="attVkMost">—</strong>
+                    <small class="kpi-foot" id="attVkMostFoot"></small>
+                </article>
+                <article class="kpi kpi-red">
+                    <div class="kpi-top"><span class="kpi-title">Highest non-compliance</span></div>
+                    <strong class="kpi-value" id="attVkWorst">—</strong>
+                    <small class="kpi-foot" id="attVkWorstFoot"></small>
+                </article>
+                <article class="kpi kpi-red">
+                    <div class="kpi-top"><span class="kpi-title">Outstanding OT hrs</span></div>
+                    <strong class="kpi-value" id="attVkOt">—</strong>
+                    <small class="kpi-foot" id="attVkOtFoot"></small>
+                </article>
+                <article class="kpi kpi-orange">
+                    <div class="kpi-top"><span class="kpi-title">Stores pending</span></div>
+                    <strong class="kpi-value" id="attVkStores">—</strong>
+                    <small class="kpi-foot" id="attVkStoresFoot"></small>
+                </article>
+            </div>
+
+            <section class="panel panel-flush" aria-label="Attendance by Section Code">
+                <div class="panel-head">
+                    <div>
+                        <h3>By Section Code <span class="att-count-muted" id="attStoreCount"></span></h3>
+                        <p class="panel-sub">Status P = Pending, V = Verified · click a pending store to see its records</p>
+                    </div>
+                    <div class="att-head-actions">
+                        <button type="button" id="attShareAll" class="att-wa-btn">
+                            <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>Share pending
+                        </button>
                     </div>
                 </div>
-            </div>
 
-            <div class="table-wrap">
-                <table class="data-table att-table">
-                    <thead>
-                        <tr>
-                            <th data-att-sort="store" aria-sort="ascending" class="is-sorted"><button type="button" class="th-sort">Section Code<i class="sort-ico" aria-hidden="true"></i></button></th>
-                            <th class="num" data-att-sort="employees" aria-sort="none"><button type="button" class="th-sort">Employees<i class="sort-ico" aria-hidden="true"></i></button></th>
-                            <th class="num" data-att-sort="records" aria-sort="none"><button type="button" class="th-sort">Records<i class="sort-ico" aria-hidden="true"></i></button></th>
-                            <th class="num" data-att-sort="pending" aria-sort="none"><button type="button" class="th-sort">Pending<i class="sort-ico" aria-hidden="true"></i></button></th>
-                            <th class="num" data-att-sort="verified" aria-sort="none"><button type="button" class="th-sort">Verified<i class="sort-ico" aria-hidden="true"></i></button></th>
-                            <th class="num" data-att-sort="ot" aria-sort="none"><button type="button" class="th-sort">Approve OT (hrs)<i class="sort-ico" aria-hidden="true"></i></button></th>
-                            <th data-att-sort="status" aria-sort="none"><button type="button" class="th-sort">Verification<i class="sort-ico" aria-hidden="true"></i></button></th>
-                        </tr>
-                    </thead>
-                    <tbody id="attBody"></tbody>
-                    <tfoot id="attFoot"></tfoot>
-                </table>
-            </div>
-        </section>
-
-        <!-- PENDING DETAIL -->
-        <section id="attDetail" class="panel panel-flush att-detail" aria-live="polite" hidden>
-            <div class="panel-head">
-                <div>
-                    <h3 id="attDetailTitle">Store · pending verification</h3>
-                    <p class="panel-sub" id="attDetailSub"></p>
+                <div class="table-wrap">
+                    <table class="data-table att-table">
+                        <thead>
+                            <tr>
+                                <th data-att-sort="store" aria-sort="ascending" class="is-sorted"><button type="button" class="th-sort">Section Code<i class="sort-ico" aria-hidden="true"></i></button></th>
+                                <th class="num" data-att-sort="employees" aria-sort="none"><button type="button" class="th-sort">Employees<i class="sort-ico" aria-hidden="true"></i></button></th>
+                                <th class="num" data-att-sort="records" aria-sort="none"><button type="button" class="th-sort">Records<i class="sort-ico" aria-hidden="true"></i></button></th>
+                                <th class="num" data-att-sort="pending" aria-sort="none"><button type="button" class="th-sort">Pending<i class="sort-ico" aria-hidden="true"></i></button></th>
+                                <th class="num" data-att-sort="verified" aria-sort="none"><button type="button" class="th-sort">Verified<i class="sort-ico" aria-hidden="true"></i></button></th>
+                                <th class="num" data-att-sort="ot" aria-sort="none"><button type="button" class="th-sort">Approve OT (hrs)<i class="sort-ico" aria-hidden="true"></i></button></th>
+                                <th data-att-sort="status" aria-sort="none"><button type="button" class="th-sort">Verification<i class="sort-ico" aria-hidden="true"></i></button></th>
+                            </tr>
+                        </thead>
+                        <tbody id="attBody"></tbody>
+                        <tfoot id="attFoot"></tfoot>
+                    </table>
                 </div>
-                <div class="att-head-actions">
-                    <button type="button" id="attShareStore" class="att-wa-btn">
-                        <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>Share to WhatsApp
-                    </button>
-                    <button type="button" id="attDetailClose" class="btn-icon" aria-label="Close details">
-                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                    </button>
+            </section>
+
+            <!-- PENDING DETAIL -->
+            <section id="attDetail" class="panel panel-flush att-detail" aria-live="polite" hidden>
+                <div class="panel-head">
+                    <div>
+                        <h3 id="attDetailTitle">Store · pending verification</h3>
+                        <p class="panel-sub" id="attDetailSub"></p>
+                    </div>
+                    <div class="att-head-actions">
+                        <button type="button" id="attShareStore" class="att-wa-btn">
+                            <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>Share to WhatsApp
+                        </button>
+                        <button type="button" id="attDetailClose" class="btn-icon" aria-label="Close details">
+                            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                        </button>
+                    </div>
                 </div>
-            </div>
 
-            <div class="table-wrap">
-                <table class="data-table att-detail-table">
-                    <thead>
-                        <tr>
-                            <th>Employee No</th>
-                            <th>Employee Name</th>
-                            <th>Date</th>
-                            <th>First In</th>
-                            <th>Last Out</th>
-                            <th class="num">Work Hour</th>
-                            <th class="num">Approve OT</th>
-                            <th>Remark</th>
-                        </tr>
-                    </thead>
-                    <tbody id="attDetailBody"></tbody>
-                </table>
-            </div>
-        </section>
-
-        <!-- OT JUSTIFICATION -->
-        <section id="attOtJust" class="panel panel-flush att-otj" aria-label="OT Justification">
-            <div class="panel-head">
-                <div>
-                    <h3>OT Justification <span id="attOtJustCount" class="att-count">0</span></h3>
-                    <p class="panel-sub" id="attOtJustSub">Approve Ot with Ot Justification = NO</p>
+                <div class="table-wrap">
+                    <table class="data-table att-detail-table">
+                        <thead>
+                            <tr>
+                                <th>Employee No</th>
+                                <th>Employee Name</th>
+                                <th>Date</th>
+                                <th>First In</th>
+                                <th>Last Out</th>
+                                <th class="num">Work Hour</th>
+                                <th class="num">Approve OT</th>
+                                <th>Remark</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attDetailBody"></tbody>
+                    </table>
                 </div>
-                <div class="att-head-actions">
-                    <button type="button" id="attShareOtJust" class="att-wa-btn" hidden>
-                        <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>Share to WhatsApp
-                    </button>
+            </section>
+        </div>
+
+        <div id="attPanel-otj" class="att-tabpanel" role="tabpanel" aria-labelledby="attTab-otj" hidden>
+            <!-- OT JUSTIFICATION -->
+            <section id="attOtJust" class="panel panel-flush att-otj" aria-label="OT Justification">
+                <div class="panel-head">
+                    <div>
+                        <h3>OT Justification <span id="attOtJustCount" class="att-count">0</span></h3>
+                        <p class="panel-sub" id="attOtJustSub">Approve Ot with Ot Justification = NO</p>
+                    </div>
+                    <div class="att-head-actions">
+                        <button type="button" id="attShareOtJust" class="att-wa-btn" hidden>
+                            <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>Share to WhatsApp
+                        </button>
+                    </div>
                 </div>
-            </div>
 
-            <p id="attOtJustEmpty" class="att-otj-empty" hidden></p>
+                <p id="attOtJustEmpty" class="att-otj-empty" hidden></p>
 
-            <div class="table-wrap" id="attOtJustWrap" hidden>
-                <table class="data-table att-detail-table">
-                    <thead>
-                        <tr>
-                            <th>Section Code</th>
-                            <th>Employee No</th>
-                            <th>Employee Name</th>
-                            <th>Date</th>
-                            <th>First In</th>
-                            <th>Last Out</th>
-                            <th class="num">Work Hour</th>
-                            <th class="num">Approve OT</th>
-                            <th>Verification</th>
-                        </tr>
-                    </thead>
-                    <tbody id="attOtJustBody"></tbody>
-                </table>
-            </div>
-        </section>
+                <div class="table-wrap" id="attOtJustWrap" hidden>
+                    <table class="data-table att-detail-table">
+                        <thead>
+                            <tr>
+                                <th>Section Code</th>
+                                <th>Employee No</th>
+                                <th>Employee Name</th>
+                                <th>Date</th>
+                                <th>First In</th>
+                                <th>Last Out</th>
+                                <th class="num">Work Hour</th>
+                                <th class="num">Approve OT</th>
+                                <th>Verification</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attOtJustBody"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <div id="attPanel-details" class="att-tabpanel" role="tabpanel" aria-labelledby="attTab-details" hidden>
+            <section class="panel panel-flush" aria-label="Pending records">
+                <div class="panel-head">
+                    <div>
+                        <h3>Pending records <span class="att-count-muted" id="attAllPendCount"></span></h3>
+                        <p class="panel-sub">Every record with Status P, filtered by store search</p>
+                    </div>
+                </div>
+                <p id="attAllPendEmpty" class="att-otj-empty" hidden><i class="fa-solid fa-circle-check" aria-hidden="true"></i>No record pending verification.</p>
+                <div class="table-wrap" id="attAllPendWrap">
+                    <table class="data-table att-detail-table">
+                        <thead>
+                            <tr>
+                                <th>Section Code</th>
+                                <th>Employee No</th>
+                                <th>Employee Name</th>
+                                <th>Date</th>
+                                <th>First In</th>
+                                <th>Last Out</th>
+                                <th class="num">Work Hour</th>
+                                <th class="num">Approve OT</th>
+                                <th>Remark</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attAllPendBody"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
 
     </div>
 </div>

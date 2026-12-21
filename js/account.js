@@ -22,7 +22,7 @@ function logout(){
         confirmButtonText: "Logout",
         cancelButtonText: "Cancel",
         reverseButtons: true,
-        confirmButtonColor: "#C1121F",
+        confirmButtonColor: "#0B7A3B",
         cancelButtonColor: "#64748B"
     }).then((result)=>{
 
