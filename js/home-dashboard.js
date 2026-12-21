@@ -527,16 +527,29 @@ function homeRenderMtdStorePerformance(records, selectedDate){
     section.style.display="block";
 
     const totalSales=rows.reduce((sum,row)=>sum+(Number(row.mtdSales)||0),0);
-    const totalCustomer=rows.reduce((sum,row)=>sum+(Number(row.customer)||0),0);
+    /* Customer column shows APSD Customer (MTD customers ÷ active days),
+       calculated the same way as APSD Sales. */
+    const totalApsdCustomer=rows.reduce((sum,row)=>sum+(Number(row.apsdCustomer)||0),0);
     const totalApsdSales=rows.reduce((sum,row)=>sum+(Number(row.apsdSales)||0),0);
     const totalApsdBudget=rows.reduce((sum,row)=>sum+(Number(row.apsdBudget)||0),0);
     const totalVariance=totalApsdSales-totalApsdBudget;
     const storeCount=rows.length;
     const avgSales=storeCount ? totalSales/storeCount : 0;
-    const avgCustomer=storeCount ? totalCustomer/storeCount : 0;
+    const avgApsdCustomer=storeCount ? totalApsdCustomer/storeCount : 0;
     const avgApsdSales=storeCount ? totalApsdSales/storeCount : 0;
     const avgApsdBudget=storeCount ? totalApsdBudget/storeCount : 0;
     const avgVariance=avgApsdSales-avgApsdBudget;
+
+    /* Variance % = (APSD Sales − APSD Budget) ÷ APSD Budget × 100 */
+    const renderVariancePct=(variance,budget)=>{
+        const b=Number(budget)||0;
+        if(!b) return `<td class="sa-mtd-number">—</td>`;
+        const pct=(Number(variance)||0)/b*100;
+        const pctClass=pct<0 ? "is-negative" : "is-positive";
+        return `<td class="sa-mtd-number ${pctClass}">${pct>0?"+":""}${pct.toFixed(2)}%</td>`;
+    };
+
+    const apsdCustomerText=(value)=>Math.round(Number(value)||0).toLocaleString("en-US");
 
     const renderStatus=(variance)=>{
         const numeric=Number(variance);
@@ -559,10 +572,11 @@ function homeRenderMtdStorePerformance(records, selectedDate){
                 <td class="sa-mtd-unit">${homeEscape(row.storeNo)}</td>
                 <td>${homeEscape(row.storeName)}</td>
                 <td class="sa-mtd-number">${homeMoney(row.mtdSales)}</td>
-                <td class="sa-mtd-number">${Number(row.customer||0).toLocaleString("en-US")}</td>
+                <td class="sa-mtd-number">${apsdCustomerText(row.apsdCustomer)}</td>
                 <td class="sa-mtd-number">${homeMoney(row.apsdSales)}</td>
                 <td class="sa-mtd-number">${homeMoney(row.apsdBudget)}</td>
                 ${renderVariance(variance)}
+                ${renderVariancePct(variance,row.apsdBudget)}
                 <td>${renderStatus(variance)}</td>
             </tr>`;
     }).join("");
@@ -575,20 +589,22 @@ function homeRenderMtdStorePerformance(records, selectedDate){
             <td class="sa-mtd-unit">${storeCount} STORE${storeCount===1?"":"S"}</td>
             <td class="sa-mtd-summary-label">Total MTD</td>
             <td class="sa-mtd-number">${homeMoney(totalSales)}</td>
-            <td class="sa-mtd-number">${totalCustomer.toLocaleString("en-US")}</td>
+            <td class="sa-mtd-number">${apsdCustomerText(totalApsdCustomer)}</td>
             <td class="sa-mtd-number">${homeMoney(totalApsdSales)}</td>
             <td class="sa-mtd-number">${homeMoney(totalApsdBudget)}</td>
             ${renderVariance(totalVariance)}
+            ${renderVariancePct(totalVariance,totalApsdBudget)}
             <td>${totalStatus}</td>
         </tr>
         <tr class="sa-mtd-summary sa-mtd-avg-row">
             <td></td>
             <td class="sa-mtd-summary-label">Avg</td>
             <td class="sa-mtd-number">${homeMoney(avgSales)}</td>
-            <td class="sa-mtd-number">${avgCustomer.toLocaleString("en-US",{maximumFractionDigits:0})}</td>
+            <td class="sa-mtd-number">${apsdCustomerText(avgApsdCustomer)}</td>
             <td class="sa-mtd-number">${homeMoney(avgApsdSales)}</td>
             <td class="sa-mtd-number">${homeMoney(avgApsdBudget)}</td>
             ${renderVariance(avgVariance)}
+            ${renderVariancePct(avgVariance,avgApsdBudget)}
             <td>${avgStatus}</td>
         </tr>`;
 }
@@ -635,9 +651,10 @@ async function homeLoadMtdStorePerformance(selectedDate, username, role){
         const activeStart=(openingISO && openingISO > monthStart) ? openingISO : monthStart;
         const activeDays=homeCalendarDaysInclusive(activeStart,selectedDate) || dates.length;
         const apsdSales=activeDays>0 ? mtdSales/activeDays : 0;
+        const apsdCustomer=activeDays>0 ? customer/activeDays : 0;
         const apsdBudget=Number(String(store.budgetSales ?? "").replace(/,/g,"")) || 0;
         const variance=apsdSales-apsdBudget;
-        return {storeNo:store.storeNo||"",storeName:store.storeName||"",mtdSales,customer,apsdSales,apsdBudget,variance,activeDays};
+        return {storeNo:store.storeNo||"",storeName:store.storeName||"",mtdSales,customer,apsdCustomer,apsdSales,apsdBudget,variance,activeDays};
     });
 
     homeRenderMtdStorePerformance(records,selectedDate);

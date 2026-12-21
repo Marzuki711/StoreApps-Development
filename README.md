@@ -2,6 +2,11 @@
 
 Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, Management dashboard and User Management. Static front end (GitHub Pages / any static host) talking to two Google Apps Script Web Apps.
 
+## Version 2.6.0 — MTD by Store columns
+
+- **Customer → APSD Customer:** MTD customers ÷ the store's active days this month (from the 1st, or from its Opening Date), the same way APSD Sales is calculated. The Total row adds the stores' APSD Customer; the Avg row averages it.
+- **New "Variance %"** next to Variance: (APSD Sales − APSD Budget) ÷ APSD Budget × 100, green when positive and red when negative. The Total and Avg rows use their own APSD Sales and APSD Budget.
+
 ## Version 2.5.0 — pending stores list
 
 On Home, **"N PENDING"** in Store Submission is now a button (with "View" when there are pending stores). It opens a list of the stores that are open on the selected date but have no Daily Sales record: Store No, Store Name and Person In Charge. **Share list** sends the list through the phone's share sheet (WhatsApp etc.), or copies it on a computer. The pending count is the number of stores in that list.
