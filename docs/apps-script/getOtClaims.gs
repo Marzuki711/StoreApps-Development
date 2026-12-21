@@ -31,25 +31,27 @@
  *
  * Request : { employeeType: "" (all) | "Full Timer" | "Part Timer" | "Foreign Worker",
  *             dateFrom: "yyyy-mm-dd", dateTo: "yyyy-mm-dd" }
- * Response: { status: true, rows: [...] }  — Part Timer "approvedOT" = After 8 hours.
+ * Response: { status: true, full: true, rows: [...] } — each row has every column by field name
+ *           (see OT_CLAIM_FIELDS); Part Timer "approvedOT" = After 8 hours.
  */
 
-var OT_CLAIM_LAYOUT = {
-  "Full Timer": {
-    sheet: function () { return CONFIG.SHEETS.FULL_TIMER; }, width: 19,
-    col: { om: 0, fm: 1, unit: 2, employeeId: 3, employeeName: 4, position: 5, actualDate: 6, firstIn: 7,
-           lastOut: 8, workHours: 9, approvedOT: 11, reasonOT: 17 }
-  },
-  "Part Timer": {
-    sheet: function () { return CONFIG.SHEETS.PART_TIMER; }, width: 19,
-    col: { om: 0, fm: 1, unit: 2, employeeId: 3, employeeName: 4, actualDate: 5, firstIn: 6, lastOut: 7,
-           workHours: 8, approvedOT: 12, reasonOT: 17 }
-  },
-  "Foreign Worker": {
-    sheet: function () { return CONFIG.SHEETS.FOREIGN_WORKER; }, width: 19,
-    col: { om: 0, fm: 1, unit: 2, employeeId: 3, employeeName: 4, position: 5, actualDate: 6, firstIn: 7, lastOut: 8,
-           workHours: 9, approvedOT: 11, reasonOT: 17 }
-  }
+/* Column order of each sheet = field names saveData() writes (A, B, C, ...). */
+var OT_CLAIM_FIELDS = {
+  "Full Timer": ["om", "fm", "unit", "employeeId", "employeeName", "position", "actualDate",
+                 "firstIn", "lastOut", "workHours", "appHours", "approvedOT", "publicHoliday",
+                 "restDay", "nightShift", "reason", "reportNo", "reasonOT", "remark"],
+  "Part Timer": ["om", "fm", "unit", "employeeId", "employeeName", "actualDate", "firstIn",
+                 "lastOut", "workHours", "floorHours", "firstFour", "secondFour", "afterEight",
+                 "publicHoliday", "restDay", "reason", "reportNo", "reasonOT", "remark"],
+  "Foreign Worker": ["om", "fm", "unit", "employeeId", "employeeName", "position", "actualDate",
+                     "firstIn", "lastOut", "workHours", "appHours", "approvedOT", "publicHoliday",
+                     "restDay", "replacementLeave", "reason", "reportNo", "reasonOT", "remark"]
+};
+
+var OT_CLAIM_SHEETS = {
+  "Full Timer": function () { return CONFIG.SHEETS.FULL_TIMER; },
+  "Part Timer": function () { return CONFIG.SHEETS.PART_TIMER; },
+  "Foreign Worker": function () { return CONFIG.SHEETS.FOREIGN_WORKER; }
 };
 
 function getOtClaims(data) {
@@ -82,19 +84,20 @@ function getOtClaims(data) {
       return isFinite(n) ? n : 0;
     };
 
-    Object.keys(OT_CLAIM_LAYOUT).forEach(function (type) {
+    Object.keys(OT_CLAIM_FIELDS).forEach(function (type) {
 
       if (wanted && wanted !== type) return;
 
-      var layout = OT_CLAIM_LAYOUT[type];
-      var sheet = ss.getSheetByName(layout.sheet());
+      var fields = OT_CLAIM_FIELDS[type];
+      var sheet = ss.getSheetByName(OT_CLAIM_SHEETS[type]());
       if (!sheet) return;
 
       var lastRow = sheet.getLastRow();
       if (lastRow < 2) return;
 
-      var values = sheet.getRange(2, 1, lastRow - 1, layout.width).getValues();
-      var c = layout.col;
+      var values = sheet.getRange(2, 1, lastRow - 1, fields.length).getValues();
+      var c = {};
+      fields.forEach(function (f, i) { c[f] = i; });
 
       values.forEach(function (row) {
 
@@ -106,27 +109,29 @@ function getOtClaims(data) {
         var id = String(row[c.employeeId] || "").trim();
         if (!id) return;
 
-        rows.push({
-          employeeType: type,
-          actualDate: date,
-          employeeId: id,
-          employeeName: String(row[c.employeeName] || ""),
-          unit: String(row[c.unit] || ""),
-          om: String(row[c.om] || ""),
-          fm: String(row[c.fm] || ""),
-          position: c.position === undefined ? "" : String(row[c.position] || ""),
-          firstIn: hhmm(row[c.firstIn]),
-          lastOut: hhmm(row[c.lastOut]),
-          workHours: num(row[c.workHours]),
-          approvedOT: num(row[c.approvedOT]),
-          reasonOT: String(row[c.reasonOT] || "")
+        /* Every column, by field name (used by Export Excel). */
+        var claim = { employeeType: type };
+        fields.forEach(function (f, i) {
+          var v = row[i];
+          if (f === "actualDate") v = date;
+          else if (f === "firstIn" || f === "lastOut") v = hhmm(v);
+          else if (v instanceof Date) v = Utilities.formatDate(v, tz, "yyyy-MM-dd");
+          else v = (v === null || v === undefined) ? "" : v;
+          claim[f] = v;
         });
+
+        claim.employeeId = id;
+        claim.workHours = num(row[c.workHours]);
+        /* List column "Approved OT": Part Timer uses After 8 hours */
+        claim.approvedOT = num(row[c.approvedOT !== undefined ? c.approvedOT : c.afterEight]);
+
+        rows.push(claim);
 
       });
 
     });
 
-    return { status: true, rows: rows };
+    return { status: true, full: true, rows: rows };
 
   } catch (err) {
 
