@@ -9,6 +9,8 @@
 
 let homeSalesDate = "";
 let homeSalesStores = [];
+/* Open stores with no Daily Sales on the selected date (Pending list). */
+let homePendingList = [];
 let homeSalesDashboardInitialized = false;
 /* Guards against an older, slower response overwriting a newer date. */
 let homeLoadToken = 0;
@@ -289,6 +291,74 @@ function homeTitleCase(name){
     return value;
 }
 
+function homeUpdatePendingButton(count){
+    const button = document.getElementById("homePendingButton");
+    if(!button) return;
+    button.disabled = !count;
+    button.classList.toggle("has-pending", !!count);
+}
+
+/* Click on "PENDING": list the stores that have not submitted. */
+async function homeShowPendingStores(){
+    const list = Array.isArray(homePendingList) ? homePendingList : [];
+    if(!list.length || typeof Swal === "undefined") return;
+
+    const date = homeDisplayDate(homeSalesDate);
+    const rows = list.map((store,i) => `
+        <tr>
+            <td class="pending-no">${i + 1}</td>
+            <td><strong>${homeEscape(homeStoreKey(store.storeNo) || store.storeNo)}</strong></td>
+            <td>${homeEscape(store.storeName || "-")}</td>
+            <td>${homeEscape(store.personInCharge || "-")}</td>
+        </tr>`).join("");
+
+    const result = await Swal.fire({
+        title: `${list.length} store${list.length === 1 ? "" : "s"} not submitted`,
+        html: `
+            <p class="pending-date">${homeEscape(date)}</p>
+            <div class="pending-table-wrap">
+                <table class="pending-table">
+                    <thead><tr><th>#</th><th>Store No</th><th>Store Name</th><th>Person In Charge</th></tr></thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            </div>`,
+        customClass: { popup: "pending-popup" },
+        width: 640,
+        showCancelButton: true,
+        reverseButtons: true,
+        confirmButtonText: '<i class="fa-solid fa-share-nodes"></i> Share list',
+        cancelButtonText: "Close",
+        confirmButtonColor: "#C1121F",
+        cancelButtonColor: "#64748B"
+    });
+
+    if(!result.isConfirmed) return;
+
+    const text = [
+        `*Store Not Submitted — ${date}*`,
+        "",
+        ...list.map((store,i) => `${i + 1}. ${homeStoreKey(store.storeNo) || store.storeNo} - ${store.storeName || ""}`),
+        "",
+        `Total: ${list.length} store${list.length === 1 ? "" : "s"}`
+    ].join("\n");
+
+    try{
+        if(navigator.share){
+            await navigator.share({ text });
+            return;
+        }
+        await navigator.clipboard.writeText(text);
+        if(typeof showToast === "function") showToast("List copied. Paste it in WhatsApp or email.");
+    }catch(err){
+        if(err && err.name === "AbortError") return;
+        if(typeof showError === "function") showError("Unable to share the list on this device.");
+    }
+}
+
+document.addEventListener("click", event => {
+    if(event.target.closest && event.target.closest("#homePendingButton")) homeShowPendingStores();
+});
+
 function homeSetGreeting(){
     const user = homeCurrentUser();
 
@@ -329,6 +399,8 @@ function homeSetDashboardDate(date){
 }
 
 function homeResetDashboard(){
+    homePendingList = [];
+    homeUpdatePendingButton(0);
     const values = {
         homeTotalSales:"0.00",
         homeApsdSales:"0.00",
@@ -725,8 +797,15 @@ async function loadHomeSalesDashboard(dateOverride=""){
 
             const submittedStores = submittedSet.size;
 
-            const pendingStores =
-                Math.max(totalStores - submittedStores,0);
+            /* Pending = stores open on the date with no Daily Sales record. */
+            const submittedKeys = new Set(rows.map(r => homeStoreKey(String(r.storeNo || "").replace(/^#/,""))));
+            homePendingList = openStores
+                .filter(store => !submittedKeys.has(homeStoreKey(store.storeNo)))
+                .sort((a,b) => String(homeStoreKey(a.storeNo)).localeCompare(String(homeStoreKey(b.storeNo)), undefined, { numeric:true }));
+
+            const pendingStores = homePendingList.length;
+
+            homeUpdatePendingButton(pendingStores);
 
             const totalRecord = rows.length;
 
