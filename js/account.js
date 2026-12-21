@@ -1,369 +1,163 @@
 /* ==========================================
    js/account.js
-   ACCOUNT + LOGOUT
-
-   DYNAMIC PERMISSION PATCH
-   - Account permission controls Account button
-   - Existing logout / password functions LOCKED
+   ACCOUNT MENU, LOGOUT, CHANGE-PASSWORD MODAL
    ========================================== */
-
 
 /* ==========================================
    LOGOUT
+   Reloading guarantees that no data from the previous user
+   (dashboard figures, loaded forms, cached API responses)
+   survives on a shared store device.
 ========================================== */
 
 function logout(){
 
+    closeAccountMenu();
+
     Swal.fire({
-
-        title: "Logout",
-
-        text: "Are you sure you want to logout?",
-
+        title: "Sign out?",
+        text: "You will need to sign in again to continue.",
         icon: "question",
-
         showCancelButton: true,
-
         confirmButtonText: "Logout",
-
         cancelButtonText: "Cancel",
-
+        reverseButtons: true,
         confirmButtonColor: "#C1121F",
-
-        cancelButtonColor: "#6B7280"
-
+        cancelButtonColor: "#64748B"
     }).then((result)=>{
 
-        if(!result.isConfirmed){
-            return;
-        }
+        if(!result.isConfirmed) return;
 
-        sessionStorage.clear();
+        try{
+            sessionStorage.removeItem("currentUser");
+            sessionStorage.removeItem("storeAppsView");
+        }catch(e){}
 
         currentUser = null;
 
-        document.querySelector(".topbar").style.display="none";
+        if(typeof dsClearApiCache === "function") dsClearApiCache();
 
-        document.getElementById("homeContainer").style.display="none";
-
-        document.getElementById("otModule").style.display="none";
-
-        /* ==========================================
-           HIDE USER MANAGEMENT ON LOGOUT
-           ========================================== */
-
-        const userManagementContainer =
-            document.getElementById("userManagementContainer");
-
-        if(userManagementContainer){
-            userManagementContainer.style.display="none";
-        }
-
-        const userManagementModule =
-            document.getElementById("userManagementModule");
-
-        if(userManagementModule){
-            userManagementModule.style.display="none";
-        }
-
-        const dailySalesContainer = document.getElementById("dailySalesContainer");
-         if(dailySalesContainer){ dailySalesContainer.style.display="none"; }
-
-        const managementContainer = document.getElementById("managementContainer");
-        if(managementContainer){ managementContainer.style.display="none"; }
-
-         document.getElementById("loginContainer").style.display="block";
-
-        document.getElementById("loginUsername").value="";
-
-        document.getElementById("loginPassword").value="";
-
-        Swal.fire({
-
-            icon:"success",
-
-            title:"Logged Out",
-
-            text:"You have been logged out successfully.",
-
-            confirmButtonColor:"#C1121F"
-
-        });
-
+        window.location.reload();
     });
 
 }
 
-
 /* ==========================================
-   CHANGE PASSWORD
+   CHANGE PASSWORD MODAL
 ========================================== */
 
 function openChangePassword(){
 
-    /*
-     * Permission check is defensive.
-     * Existing password function remains unchanged.
-     */
-
-    if(
-        typeof hasPermission === "function" &&
-        !hasPermission("account")
-    ){
-
-        if(typeof showError === "function"){
-            showError(
-                "You do not have permission to access Account."
-            );
-        }
-
+    if(typeof hasPermission === "function" && !hasPermission("account")){
+        showError("You do not have permission to access Account.");
         return;
-
     }
 
+    closeAccountMenu();
 
-    document
-        .getElementById("accountDropdown")
-        ?.classList
-        .remove("show");
-
-    document
-        .getElementById("changePasswordModal")
-        .style.display="flex";
-
+    const modal = document.getElementById("changePasswordModal");
+    modal.style.display = "flex";
+    setTimeout(()=>document.getElementById("currentPassword")?.focus(), 50);
 }
-
-
-/* ==========================================================
-   CHANGE PASSWORD MODAL
-========================================================== */
 
 function closeChangePassword(){
 
-    document
-        .getElementById("changePasswordModal")
-        .style.display="none";
+    document.getElementById("changePasswordModal").style.display = "none";
 
-    document.getElementById("currentPassword").value="";
-
-    document.getElementById("newPassword").value="";
-
-    document.getElementById("confirmPassword").value="";
-
-
-    [
-        "currentPassword",
-        "newPassword",
-        "confirmPassword"
-    ].forEach(id=>{
-
-        const input =
-            document.getElementById(id);
-
+    ["currentPassword","newPassword","confirmPassword"].forEach(id=>{
+        const input = document.getElementById(id);
         if(input){
-
-            input.type="password";
-
+            input.value = "";
+            input.type = "password";
         }
-
     });
 
-
-    document
-        .querySelectorAll(
-            "#changePasswordModal .password-toggle"
-        )
-        .forEach(icon=>{
-
-            icon.classList.remove(
-                "fa-eye-slash"
-            );
-
-            icon.classList.add(
-                "fa-eye"
-            );
-
-        });
+    document.querySelectorAll("#changePasswordModal .password-toggle").forEach(icon=>{
+        icon.classList.remove("fa-eye-slash");
+        icon.classList.add("fa-eye");
+    });
 
 }
 
-
-/* ==========================================================
-   PASSWORD TOGGLE
-   LOCKED
-========================================================== */
+/* ==========================================
+   PASSWORD TOGGLE (click + keyboard)
+========================================== */
 
 function initPasswordToggle(inputId, iconId){
 
-    const input =
-        document.getElementById(inputId);
+    const input = document.getElementById(inputId);
+    const icon = document.getElementById(iconId);
 
-    const icon =
-        document.getElementById(iconId);
+    if(!input || !icon) return;
 
+    const toggle = function(){
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        icon.classList.toggle("fa-eye", !show);
+        icon.classList.toggle("fa-eye-slash", show);
+        icon.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    };
 
-    if(!input || !icon){
-        return;
-    }
-
-
-    // Elak duplicate event
-
-    icon.onclick = function(){
-
-        if(input.type === "password"){
-
-            input.type = "text";
-
-            icon.classList.remove(
-                "fa-eye"
-            );
-
-            icon.classList.add(
-                "fa-eye-slash"
-            );
-
-        }else{
-
-            input.type = "password";
-
-            icon.classList.remove(
-                "fa-eye-slash"
-            );
-
-            icon.classList.add(
-                "fa-eye"
-            );
-
+    icon.onclick = toggle;
+    icon.onkeydown = function(e){
+        if(e.key === "Enter" || e.key === " "){
+            e.preventDefault();
+            toggle();
         }
-
     };
 
 }
 
-
-/* ==========================================================
+/* ==========================================
    ACCOUNT MENU
-========================================================== */
+========================================== */
 
 function toggleAccountMenu(e){
 
     e.stopPropagation();
 
-
-    /*
-     * Account permission.
-     *
-     * User1 has Account = TRUE,
-     * therefore this remains fully usable.
-     */
-
-    if(
-        typeof hasPermission === "function" &&
-        !hasPermission("account")
-    ){
-
-        if(typeof showError === "function"){
-            showError(
-                "You do not have permission to access Account."
-            );
-        }
-
+    if(typeof hasPermission === "function" && !hasPermission("account")){
+        showError("You do not have permission to access Account.");
         return;
-
     }
 
+    const dropdown = document.getElementById("accountDropdown");
+    const open = !dropdown.classList.contains("show");
 
-    document
-        .getElementById("accountDropdown")
-        .classList
-        .toggle("show");
-
+    dropdown.classList.toggle("show", open);
+    document.getElementById("btnAccount")?.setAttribute("aria-expanded", open ? "true" : "false");
 }
 
+function closeAccountMenu(){
+    document.getElementById("accountDropdown")?.classList.remove("show");
+    document.getElementById("btnAccount")?.setAttribute("aria-expanded","false");
+}
+
+document.addEventListener("click", function(event){
+    if(!event.target.closest("#accountDropdown")) closeAccountMenu();
+});
+
+document.addEventListener("keydown", function(event){
+    if(event.key !== "Escape") return;
+    closeAccountMenu();
+    const modal = document.getElementById("changePasswordModal");
+    if(modal && modal.style.display === "flex") closeChangePassword();
+});
 
 /* ==========================================
-   CLOSE ACCOUNT MENU
+   ACCOUNT PERMISSION
+   The Account button is controlled by the "account" permission.
 ========================================== */
-
-document.addEventListener(
-    "click",
-    function(){
-
-        document
-            .getElementById("accountDropdown")
-            ?.classList
-            .remove("show");
-
-    }
-);
-
-
-/* ==========================================================
-   DYNAMIC PERMISSION
-   Do NOT change HTML/header.
-========================================================== */
 
 function initAccountPermission(){
 
-    const accountButton =
-        document.getElementById("btnAccount");
+    const accountButton = document.getElementById("btnAccount");
+    if(!accountButton) return;
 
+    accountButton.closest(".account-menu")?.setAttribute("data-permission","account");
 
-    if(!accountButton){
-        return;
-    }
-
-
-    /*
-     * This is equivalent to adding:
-     *
-     * data-permission="account"
-     *
-     * directly to the header button.
-     *
-     * We do it here so header.html does not need
-     * to be replaced.
-     */
-
-    accountButton.setAttribute(
-        "data-permission",
-        "account"
-    );
-
-
-    /*
-     * Apply immediately if the dynamic permission
-     * engine is already available.
-     */
-
-    if(
-        typeof applyPermissionAccess ===
-        "function"
-    ){
-
+    if(typeof applyPermissionAccess === "function"){
         applyPermissionAccess();
-
     }
-
-}
-
-
-/* ==========================================
-   INITIALIZE ACCOUNT PERMISSION
-========================================== */
-
-if(
-    document.readyState === "loading"
-){
-
-    document.addEventListener(
-        "DOMContentLoaded",
-        initAccountPermission
-    );
-
-}else{
-
-    initAccountPermission();
 
 }

@@ -19,85 +19,137 @@ let dsSelectedDate = "";
    DAILY SALES API
 ========================================== */
 
-async function callDailySalesAPI(action, data = {}) {
+/*
+ * Performance + reliability layer (v2.0)
+ * --------------------------------------
+ * Home, Management and Daily Sales each request the Daily Sales list for
+ * many dates (MTD + this week + last week). Before v2.0 a single login sent
+ * ~70 parallel requests to Apps Script, many for the same date, which is
+ * slow and can hit Apps Script's simultaneous-execution limit (timeouts).
+ *
+ *  - Read actions ("get…") are cached for DS_CACHE_TTL_MS and identical
+ *    in-flight requests are shared.
+ *  - At most DS_MAX_CONCURRENT requests run at the same time.
+ *  - Any write action (e.g. saveDailySales) clears the cache.
+ */
+const DS_CACHE_TTL_MS = 2 * 60 * 1000;
+const DS_MAX_CONCURRENT = 6;
+const DS_TIMEOUT_MS = 25000;
+
+const dsApiCache = new Map();
+let dsApiActive = 0;
+const dsApiQueue = [];
+
+function dsClearApiCache() {
+    dsApiCache.clear();
+}
+
+function dsRunLimited(task) {
+    return new Promise((resolve, reject) => {
+        const run = () => {
+            dsApiActive++;
+            task().then(resolve, reject).finally(() => {
+                dsApiActive--;
+                const next = dsApiQueue.shift();
+                if (next) next();
+            });
+        };
+        if (dsApiActive < DS_MAX_CONCURRENT) {
+            run();
+        } else {
+            dsApiQueue.push(run);
+        }
+    });
+}
+
+async function dsFetchDailySales(url, action, data) {
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), DS_TIMEOUT_MS);
+
+    try {
+
+        /*
+         * Do NOT set Content-Type: application/json — that would trigger a
+         * CORS preflight which Apps Script Web Apps do not answer. A plain
+         * string body keeps this a "simple" request; Apps Script reads it
+         * from e.postData.contents.
+         */
+        const response = await fetch(url, {
+            method: "POST",
+            body: JSON.stringify({ action: action, data: data }),
+            redirect: "follow",
+            signal: controller.signal
+        });
+
+        if (!response.ok) {
+            throw new Error("Server error (HTTP " + response.status + ")");
+        }
+
+        const text = await response.text();
+
+        try {
+            return JSON.parse(text);
+        } catch (_) {
+            throw new Error("The Daily Sales server returned an unexpected response.");
+        }
+
+    } catch (err) {
+
+        if (err.name === "AbortError") {
+            return { status: false, message: "Daily Sales server timeout. Please try again." };
+        }
+
+        return {
+            status: false,
+            message: err && err.message ? err.message : "Daily Sales API request failed."
+        };
+
+    } finally {
+        clearTimeout(timeout);
+    }
+}
+
+async function callDailySalesAPI(action, data = {}, options = {}) {
 
     const url =
-        typeof CONFIG !== "undefined" &&
-        CONFIG.DAILY_SALES_API_URL
+        typeof CONFIG !== "undefined" && CONFIG.DAILY_SALES_API_URL
             ? CONFIG.DAILY_SALES_API_URL
             : "";
 
     if (!url) {
-        return {
-            status: false,
-            message: "Daily Sales API URL is not configured."
-        };
+        return { status: false, message: "Daily Sales API URL is not configured." };
     }
 
-    const controller = new AbortController();
-
-    const timeout = setTimeout(() => {
-        controller.abort();
-    }, 10000);
-
-    try {
-
-        const payload = JSON.stringify({
-            action: action,
-            data: data
-        });
-
-        /*
-         * IMPORTANT:
-         * Do NOT set Content-Type: application/json here.
-         *
-         * Google Apps Script Web Apps can trigger a browser
-         * preflight request when application/json is used.
-         * The Web App does not need that preflight.
-         *
-         * Sending the JSON string without custom headers keeps
-         * this as a simple POST request. Apps Script receives it
-         * through e.postData.contents.
-         */
-        const response = await fetch(
-            url,
-            {
-                method: "POST",
-                body: payload,
-                redirect: "follow",
-                signal: controller.signal
-            }
-        );
-
-        clearTimeout(timeout);
-
-        if (!response.ok) {
-            throw new Error(
-                "HTTP " + response.status
-            );
-        }
-
-        return await response.json();
-
-    } catch (err) {
-
-        clearTimeout(timeout);
-
-        if (err.name === "AbortError") {
-            return {
-                status: false,
-                message: "Daily Sales Server Timeout"
-            };
-        }
-
-        return {
-            status: false,
-            message:
-                err && err.message
-                    ? err.message
-                    : "Daily Sales API request failed."
-        };
+    if (!navigator.onLine) {
+        return { status: false, message: "No internet connection. Please reconnect and try again." };
     }
+
+    const isRead = /^get/i.test(String(action));
+
+    if (!isRead) {
+        dsClearApiCache();
+        return dsRunLimited(() => dsFetchDailySales(url, action, data));
+    }
+
+    const key = action + "|" + JSON.stringify(data);
+    const cached = dsApiCache.get(key);
+
+    if (!options.fresh && cached && (Date.now() - cached.time) < DS_CACHE_TTL_MS) {
+        return cached.promise;
+    }
+
+    const promise = dsRunLimited(() => dsFetchDailySales(url, action, data));
+    dsApiCache.set(key, { time: Date.now(), promise: promise });
+
+    /* Never cache failures. */
+    promise.then(result => {
+        if (!result || !result.status) {
+            if (dsApiCache.get(key)?.promise === promise) dsApiCache.delete(key);
+        }
+    });
+
+    return promise;
 }
 
 
@@ -245,37 +297,13 @@ async function openDailySales() {
 
     dsSetFormLabels();
 
-    if (!dsHasAccess()) {
+    if (typeof showView === "function") {
+        if (!showView("daily-sales")) {
+            return;
+        }
+    } else if (!dsHasAccess()) {
         return;
     }
-
-    document
-        .getElementById("dailySalesContainer")
-        ?.style.setProperty(
-            "display",
-            "block"
-        );
-
-    document
-        .getElementById("homeContainer")
-        ?.style.setProperty(
-            "display",
-            "none"
-        );
-
-    document
-        .getElementById("otModule")
-        ?.style.setProperty(
-            "display",
-            "none"
-        );
-
-    document
-        .getElementById("userManagementContainer")
-        ?.style.setProperty(
-            "display",
-            "none"
-        );
 
     await dsLoad();
 }

@@ -1,5 +1,5 @@
 /*************************************************
- * Manual OT Claim System
+ * Store Apps
  * ui.js
  *
  * UI CORE
@@ -18,102 +18,44 @@
    SWEET ALERT
 ========================================== */
 
-function showSuccess(message){
-
-    if(typeof Swal === "undefined"){
-        alert(message || "Saved successfully");
-        return;
+const SWAL_BASE = {
+    confirmButtonText: "OK",
+    allowOutsideClick: false,
+    customClass: { popup: "sa-swal" },
+    didOpen: function(){
+        const container = document.querySelector(".swal2-container");
+        if(container) container.style.zIndex = "20000";
     }
+};
 
-    Swal.fire({
-
-        icon: "success",
-        title: "SUCCESS",
-        text: message,
-        confirmButtonText: "OK",
-        confirmButtonColor: "#198754",
-        allowOutsideClick: false,
-        didOpen: function(){
-
-            const container =
-                document.querySelector(".swal2-container");
-
-            if(container){
-
-                container.style.zIndex = "20000";
-
-            }
-
-        }
-
-    });
-
+function showSuccess(message){
+    if(typeof Swal === "undefined"){ alert(message || "Saved successfully"); return; }
+    Swal.fire({ ...SWAL_BASE, icon:"success", title:"Success", text: message || "Saved successfully", confirmButtonColor:"#16A34A" });
 }
-
 
 function showError(message){
-
-    if(typeof Swal === "undefined"){
-        alert(message || "Validation error");
-        return;
-    }
-
-    Swal.fire({
-
-        icon: "error",
-        title: "VALIDATION",
-        text: message,
-        confirmButtonText: "OK",
-        confirmButtonColor: "#dc3545",
-        allowOutsideClick: false,
-        didOpen: function(){
-
-            const container =
-                document.querySelector(".swal2-container");
-
-            if(container){
-
-                container.style.zIndex = "20000";
-
-            }
-
-        }
-
-    });
-
+    if(typeof Swal === "undefined"){ alert(message || "Something went wrong"); return; }
+    Swal.fire({ ...SWAL_BASE, icon:"error", title:"Please check", text: message || "Something went wrong", confirmButtonColor:"#C1121F" });
 }
 
-
 function showWarning(message){
+    if(typeof Swal === "undefined"){ alert(message || "Warning"); return; }
+    Swal.fire({ ...SWAL_BASE, icon:"warning", title:"Warning", text: message || "", confirmButtonColor:"#D97706" });
+}
 
-    if(typeof Swal === "undefined"){
-        alert(message || "Warning");
-        return;
-    }
-
+/* Small non-blocking notification (bottom-right). */
+function showToast(message, type){
+    if(typeof Swal === "undefined") return;
     Swal.fire({
-
-        icon: "warning",
-        title: "WARNING",
-        text: message,
-        confirmButtonText: "OK",
-        confirmButtonColor: "#ffc107",
-        allowOutsideClick: false,
-        didOpen: function(){
-
-            const container =
-                document.querySelector(".swal2-container");
-
-            if(container){
-
-                container.style.zIndex = "20000";
-
-            }
-
-        }
-
+        toast: true,
+        position: "bottom-end",
+        icon: type || "success",
+        title: message,
+        showConfirmButton: false,
+        timer: 2600,
+        timerProgressBar: true,
+        customClass: { popup: "sa-toast" }
     });
-
 }
 
 /* ==========================================
@@ -334,7 +276,8 @@ async function loadComponent(file,target){
 
         if(!html){
 
-            const response=await fetch(file);
+            /* no-cache: revalidate so a new deployment is picked up immediately */
+            const response=await fetch(file,{cache:"no-cache"});
 
             if(!response.ok){
                 throw new Error(file+" not found");
@@ -477,17 +420,12 @@ function clearEmployeeInfo(employeeType){
 
 function restoreSearchButton(btn){
 
-    if(!btn){
-        return;
-    }
+    if(!btn) return;
 
-    btn.disabled=false;
-    btn.classList.remove("loading");
-    btn.style.color="";
-
-    btn.innerHTML=`
-        <i class="fa-solid fa-magnifying-glass"></i>
-    `;
+    btn.disabled = false;
+    btn.classList.remove("loading","is-success");
+    btn.style.color = "";
+    btn.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i>';
 
 }
 
@@ -544,6 +482,40 @@ function resetForm(formId){
 
 }
 
+/* Ask before wiping a form that has data in it. */
+function confirmResetForm(formId){
+
+    const form = document.getElementById(formId);
+    if(!form) return;
+
+    const hasData = [...form.querySelectorAll("input, select, textarea")]
+        .some(el => !el.readOnly && el.type !== "hidden" && String(el.value || "").trim() !== "");
+
+    if(!hasData || typeof Swal === "undefined"){
+        resetForm(formId);
+        return;
+    }
+
+    Swal.fire({
+        icon: "question",
+        title: "Clear this form?",
+        text: "All values you entered will be removed.",
+        showCancelButton: true,
+        reverseButtons: true,
+        confirmButtonText: "Clear form",
+        cancelButtonText: "Keep editing",
+        confirmButtonColor: "#C1121F",
+        cancelButtonColor: "#64748B"
+    }).then(result => {
+        if(result.isConfirmed){
+            resetForm(formId);
+            const prefix = formId === "fullTimerForm" ? "ft" : formId === "partTimerForm" ? "pt" : "fw";
+            if(typeof updateReportNoState === "function") updateReportNoState(prefix);
+            focusElement(prefix + "_employeeId");
+        }
+    });
+}
+
 /* ==========================================
    VALIDATE FORM
 ========================================== */
@@ -564,36 +536,14 @@ function validateForm(formId){
 
         field.classList.remove("input-error");
 
-        /* Report No is optional for OT Capped */
+        /* Report Number is only required for a system/device malfunction. */
+        const reportMatch = field.id.match(/^(ft|pt|fw)_reportNo$/);
 
-        if(field.id==="ft_reportNo"){
-
-            const reason=document.getElementById("ft_reason");
-
-            if(reason && reason.value==="Ot Capped"){
+        if(reportMatch){
+            const reason = document.getElementById(reportMatch[1] + "_reason");
+            if(!reason || !/malfunction/i.test(reason.value || "")){
                 return;
             }
-
-        }
-
-        if(field.id==="pt_reportNo"){
-
-            const reason=document.getElementById("pt_reason");
-
-            if(reason && reason.value==="Ot Capped"){
-                return;
-            }
-
-        }
-
-        if(field.id==="fw_reportNo"){
-
-            const reason=document.getElementById("fw_reason");
-
-            if(reason && reason.value==="Ot Capped"){
-                return;
-            }
-
         }
 
         const value=(field.value || "").trim();
@@ -614,67 +564,37 @@ function validateForm(formId){
 
     });
 
-    if(!valid && typeof Swal !== "undefined"){
+    if(!valid){
 
-        Swal.fire({
+        const first = form.querySelector(".input-error");
+        if(first){
+            first.scrollIntoView({ behavior:"smooth", block:"center" });
+            setTimeout(()=>first.focus({ preventScroll:true }), 300);
+        }
 
-            icon:"error",
-
-            title:"Validation Failed",
-
-            html:`
-                <div style="
-                    text-align:left;
-                    font-size:15px;
-                    line-height:1.8;
-                ">
-
-                    <b>Please complete the following field(s):</b>
-
-                    <br><br>
-
-                    ${missingFields.map(item=>`
-                        <div style="
-                            padding:8px;
-                            margin-bottom:6px;
-                            background:#fff5f5;
-                            border-left:5px solid #dc3545;
-                            border-radius:6px;
-                        ">
-                            ❌ ${item}
-                        </div>
-                    `).join("")}
-
-                </div>
-            `,
-
-            confirmButtonText:"OK",
-            confirmButtonColor:"#dc3545",
-            allowOutsideClick:false
-
+        /* Remove the red outline as soon as the user fixes a field. */
+        form.querySelectorAll(".input-error").forEach(el=>{
+            el.addEventListener("input", ()=>el.classList.remove("input-error"), { once:true });
+            el.addEventListener("change", ()=>el.classList.remove("input-error"), { once:true });
         });
+
+        if(typeof Swal !== "undefined"){
+            const esc = v => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
+
+            Swal.fire({
+                icon: "warning",
+                title: "Some fields are missing",
+                html: '<div class="sa-missing-list">' +
+                      missingFields.map(item => '<div><i class="fa-solid fa-circle-exclamation"></i>' + esc(item) + '</div>').join("") +
+                      '</div>',
+                confirmButtonText: "OK",
+                confirmButtonColor: "#C1121F",
+                customClass: { popup: "sa-swal" }
+            });
+        }
 
     }
 
     return valid;
 
 }
-
-/* ==========================================
-   UI INITIALISATION
-========================================== */
-
-/*
- * IMPORTANT:
- * ui.js does not import, fetch, inject or execute
- * script.js.
- *
- * Search, calculation and save functions should
- * be provided by their own dedicated modules.
- */
-
-document.addEventListener("DOMContentLoaded",()=>{
-
-    console.log("UI module loaded.");
-
-});

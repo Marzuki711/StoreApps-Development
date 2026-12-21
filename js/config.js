@@ -1,7 +1,7 @@
 /*
- * Manual OT Claim System
+ * Store Apps
  * config.js
- * Version : V2.0 (GitHub Pages)
+ * Version : 2.0.0 (GitHub Pages)
  */
 
 const CONFIG = {
@@ -25,10 +25,10 @@ const CONFIG = {
     // Application
     // ==========================================
 
-    APP_NAME: "Manual OT Claim",
+    APP_NAME: "Store Apps",
 
-    VERSION: "2.0",
+    VERSION: "2.0.0",
 
-    DEBUG: true
+    DEBUG: false
 
 };

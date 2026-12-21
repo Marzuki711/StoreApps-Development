@@ -1,20 +1,55 @@
-const CACHE_NAME = 'store-apps-v1';
+/*
+ * Store Apps — Service Worker v2.0
+ *
+ * Network-first for the app shell so users always get the latest
+ * deployment, with a cached copy as an offline fallback.
+ * API calls to Google Apps Script are never cached here.
+ */
+const CACHE_NAME = "store-apps-v2.0.0";
 
-self.addEventListener('install', function (event) {
-    console.log('Store Apps Service Worker Installed');
+const SHELL = [
+    "./",
+    "./index.html",
+    "./css/app.css",
+    "./css/dashboard.css",
+    "./css/modules.css",
+    "./css/daily-sales.css",
+    "./css/management-dashboard.css",
+    "./css/user-management.css",
+    "./manifest.json"
+];
+
+self.addEventListener("install", event => {
+    event.waitUntil(
+        caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)).catch(() => {})
+    );
     self.skipWaiting();
 });
 
-self.addEventListener('activate', function (event) {
-    console.log('Store Apps Service Worker Activated');
-
+self.addEventListener("activate", event => {
     event.waitUntil(
-        self.clients.claim()
+        caches.keys()
+            .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
+            .then(() => self.clients.claim())
     );
 });
 
-self.addEventListener('fetch', function (event) {
-    // Network-first.
-    // We intentionally do not cache application files here
-    // to avoid serving outdated Store Apps code.
+self.addEventListener("fetch", event => {
+    const req = event.request;
+    const url = new URL(req.url);
+
+    /* Only same-origin GET requests (never the Apps Script API). */
+    if (req.method !== "GET" || url.origin !== self.location.origin) return;
+
+    event.respondWith(
+        fetch(req)
+            .then(res => {
+                if (res && res.ok) {
+                    const copy = res.clone();
+                    caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
+                }
+                return res;
+            })
+            .catch(() => caches.match(req, { ignoreSearch: true }))
+    );
 });

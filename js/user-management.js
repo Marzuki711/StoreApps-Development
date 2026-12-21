@@ -26,25 +26,7 @@ function umHasAdminAccess(){
     return !!user && String(user.role || "").trim().toLowerCase() === "admin";
 }
 
-async function openUserManagement(){
-    if(typeof requirePermission === "function" && !requirePermission("user_management")){
-        return;
-    }
-    const container = document.getElementById("userManagementContainer");
-    const module = document.getElementById("userManagementModule");
-    const home = document.getElementById("homeContainer");
-    const ot = document.getElementById("otModule");
-
-    if(container) container.style.display = "block";
-    if(module) module.style.display = "block";
-    if(home) home.style.display = "none";
-    if(ot) ot.style.display = "none";
-
-    const toggle = document.getElementById("saSidebarToggle");
-    if(toggle) toggle.checked = false;
-
-    await umLoadUsers();
-}
+/* openUserManagement() lives in router.js. */
 
 async function umLoadUsers(){
     const body = document.getElementById("umUserTableBody");
@@ -54,6 +36,7 @@ async function umLoadUsers(){
 
     const user = umGetCurrentUser() || {};
     const result = await callAPI("getUserManagementData", { username: user.username || "" });
+    umUpdateStats();
 
     if(!result || !result.status){
         body.innerHTML = `<tr><td colspan="7" class="um-empty">${umEsc(result?.message || "Unable to load users.")}</td></tr>`;
@@ -62,6 +45,7 @@ async function umLoadUsers(){
 
     umUsers = Array.isArray(result.users) ? result.users : [];
     umPermissionHeaders = Array.isArray(result.permissionHeaders) ? result.permissionHeaders : [];
+    umUpdateStats();
     umRenderUsers();
 }
 
@@ -86,9 +70,9 @@ function umRenderUsers(){
     body.innerHTML = rows.map(u => `
         <tr>
             <td>${umEsc(u.employeeId)}</td>
-            <td><strong>${umEsc(u.fullName)}</strong><br><span class="um-email">${umEsc(u.email)}</span></td>
+            <td><div class="um-person"><span class="um-avatar">${umEsc(umInitials(u.fullName))}</span><div><strong>${umEsc(u.fullName)}</strong><span class="um-email">${umEsc(u.email || "—")}</span></div></div></td>
             <td>${umEsc(u.username)}</td>
-            <td class="um-role">${umEsc(u.role)}</td>
+            <td><span class="um-role-badge ${String(u.role).toLowerCase() === "admin" ? "is-admin" : ""}">${umEsc(String(u.role).toLowerCase() === "admin" ? "Admin" : u.role)}</span></td>
             <td><span class="um-status ${String(u.status).toLowerCase() === "active" ? "um-active" : "um-disabled"}">${umEsc(u.status)}</span></td>
             <td>${umEsc(u.lastLogin || "-")}</td>
             <td class="um-action-col"><button class="um-edit" type="button" data-edit-user="${umAttr(u.username)}"><i class="fa-solid fa-pen"></i> Edit</button></td>
@@ -97,6 +81,21 @@ function umRenderUsers(){
     body.querySelectorAll("[data-edit-user]").forEach(btn => {
         btn.addEventListener("click", () => umEditUser(btn.getAttribute("data-edit-user")));
     });
+}
+
+function umUpdateStats(){
+    const total = umUsers.length;
+    const active = umUsers.filter(u => String(u.status || "").toLowerCase() === "active").length;
+    const admins = umUsers.filter(u => String(u.role || "").toLowerCase() === "admin").length;
+    const set = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = v; };
+    set("umStatTotal", total);
+    set("umStatActive", active);
+    set("umStatDisabled", total - active);
+    set("umStatAdmins", admins);
+}
+
+function umInitials(name){
+    return String(name || "?").split(/\s+/).filter(Boolean).slice(0,2).map(p => p[0].toUpperCase()).join("") || "?";
 }
 
 function umOpenModal(user=null){
@@ -216,51 +215,7 @@ async function umSaveUser(e){
     // IMPORTANT: Do not auto-close the edit form. User can close with X/Cancel.
     await umLoadUsers();
 
-    if(typeof showSuccess === "function"){
-
-        showSuccess(
-            result.message ||
-            "User saved successfully."
-        );
-
-    }else{
-
-        if(typeof Swal !== "undefined"){
-
-            Swal.fire({
-                icon: "success",
-                title: "SUCCESS",
-                text:
-                    result.message ||
-                    "User saved successfully.",
-                confirmButtonText: "OK",
-                confirmButtonColor: "#198754",
-                allowOutsideClick: false,
-                didOpen: function(){
-
-                    const container =
-                        document.querySelector(
-                            ".swal2-container"
-                        );
-
-                    if(container){
-                        container.style.zIndex =
-                            "20000";
-                    }
-
-                }
-            });
-
-        }else{
-
-            alert(
-                result.message ||
-                "User saved successfully."
-            );
-
-        }
-
-    }
+    showSuccess(result.message || "User saved successfully.");
 
     return true;
 }

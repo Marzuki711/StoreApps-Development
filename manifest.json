@@ -1,24 +1,15 @@
 {
   "name": "Store Apps",
   "short_name": "Store Apps",
-  "description": "Store Apps Management System",
+  "description": "Store operations platform — daily sales, manual OT claims, management dashboard and user management.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
+  "background_color": "#F4F6F9",
   "theme_color": "#C1121F",
   "orientation": "portrait",
-  
   "icons": [
-  {
-    "src": "icons/Candidate Apps-192.png",
-    "sizes": "192x192",
-    "type": "image/png"
-  },
-  {
-    "src": "icons/Candidate Apps.png",
-    "sizes": "512x512",
-    "type": "image/png"
-  }
-]
+    { "src": "icons/Candidate%20Apps-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/Candidate%20Apps.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
 }

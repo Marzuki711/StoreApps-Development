@@ -293,7 +293,24 @@ function updateUserDisplay(){
     document
         .querySelectorAll("[data-role-display]")
         .forEach(function(element){
-            element.textContent = role;
+            element.textContent =
+                normalizeRole(role) === USER_ROLES.ADMIN ? "Administrator" : role;
+        });
+
+    /* Avatar initials */
+    const initials = fullName
+        .split(/\s+/)
+        .filter(function(part){
+            return part && !/^(bin|binti|bt|b|a\/l|a\/p)$/i.test(part);
+        })
+        .slice(0, 2)
+        .map(function(part){ return part.charAt(0).toUpperCase(); })
+        .join("") || "SA";
+
+    document
+        .querySelectorAll("[data-user-initials]")
+        .forEach(function(element){
+            element.textContent = initials;
         });
 }
 

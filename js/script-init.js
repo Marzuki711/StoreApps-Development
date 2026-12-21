@@ -1,25 +1,18 @@
 /*************************************************
- * Manual OT Claim System
+ * STORE APPS
  * script-init.js
  *
  * APPLICATION INITIALIZATION
+ * - Loads HTML components
+ * - Binds events once
+ * - Restores the session for the current tab
  *
- * IMPORTANT:
- * - UI functions live in ui.js
- * - Employee search lives in script-search.js
- * - Calculations live in calculator.js
- * - Save functions live in save.js
- *
- * This file does NOT load or depend on script.js.
+ * Navigation lives in router.js, UI helpers in ui.js,
+ * search in script-search.js, calculations in calculator.js,
+ * saving in save.js.
  *************************************************/
 
-/* ==========================================
-   INITIALIZE APPLICATION
-========================================== */
-
 async function initializeApplication(){
-
-    console.log("APP INIT START");
 
     try{
 
@@ -28,328 +21,170 @@ async function initializeApplication(){
         ========================== */
 
         await Promise.all([
-
             loadComponent("components/login.html","loginContainer"),
             loadComponent("components/home.html","homeContainer"),
             loadComponent("components/fulltimer.html","fullTimerContainer"),
             loadComponent("components/parttimer.html","partTimerContainer"),
             loadComponent("components/foreignworker.html","foreignWorkerContainer"),
-            loadComponent("components/user-management","userManagementContainer"),
+            loadComponent("components/user-management.html","userManagementContainer"),
             loadComponent("components/daily-sales.html","dailySalesContainer"),
             loadComponent("components/management.html","managementContainer")
-
         ]);
 
-        console.log("COMPONENTS LOADED");
-
-        /* =====================================================
-           MOBILE SIDEBAR AUTO-CLOSE — UI ONLY
-           Closes the checkbox drawer after any sidebar button
-           and when the global Home button is pressed.
-        ===================================================== */
-        if (!window.__saMobileSidebarCloseBound) {
-
-            window.__saMobileSidebarCloseBound = true;
-
-            document.addEventListener("click", function (event) {
-
-                const toggle =
-                    document.getElementById("saMenuToggle");
-
-                if (!toggle) {
-                    return;
-                }
-
-                const sidebarButton =
-                    event.target.closest(".sa-side-link");
-
-                const homeButton =
-                    event.target.closest("#btnHome");
-
-                if (sidebarButton || homeButton) {
-                    setTimeout(function () {
-                        toggle.checked = false;
-                    }, 0);
-                }
-
-            }, false);
-        }
-
-        /* ==========================
-           USER MANAGEMENT UI
-           Component must be bound AFTER
-           it has been loaded into the DOM.
-        ========================== */
-
-        if(typeof initUserManagementUI === "function"){
-            initUserManagementUI();
-        }
-
-        /* Re-apply permissions because User Management
-           is a dynamically loaded component. */
-        if(typeof applyRoleAccess === "function"){
-            applyRoleAccess();
-        }
-
-        /* ==========================
-           PASSWORD SHOW / HIDE
-           PRESERVE ORIGINAL FUNCTION
-        ========================== */
+        if(typeof initRouter === "function") initRouter();
+        if(typeof initUserManagementUI === "function") initUserManagementUI();
+        if(typeof initAccountPermission === "function") initAccountPermission();
 
         initAllPasswordToggle();
+        initConnectionStatus();
 
         /* ==========================
-           BUTTON EVENTS
+           LOGIN
         ========================== */
 
-        document
-            .getElementById("btnLogin")
-            ?.addEventListener("click",loginSystem);
+        const loginForm = document.getElementById("loginForm");
 
-        document
-            .getElementById("btnHome")
-            ?.addEventListener("click",showHome);
-
-        /* MOBILE UI ONLY:
-           Home must close the dashboard sidebar drawer. */
-        document
-            .getElementById("btnHome")
-            ?.addEventListener("click",function(){
-                const toggle =
-                    document.getElementById("saMenuToggle");
-
-                if(toggle){
-                    toggle.checked = false;
-                }
+        if(loginForm){
+            loginForm.addEventListener("submit", function(event){
+                event.preventDefault();
+                loginSystem();
             });
-
-        document
-            .getElementById("btnLogout")
-            ?.addEventListener("click",logout);
-
-        document
-            .getElementById("btnAccount")
-            ?.addEventListener("click",toggleAccountMenu);
-
-        document
-            .getElementById("btnChangePassword")
-            ?.addEventListener("click",openChangePassword);
+        }else{
+            document.getElementById("btnLogin")?.addEventListener("click", loginSystem);
+        }
 
         /* ==========================
-           SEARCH BUTTONS
+           HEADER / ACCOUNT
         ========================== */
 
-        const searchMap = [
+        document.getElementById("btnLogout")?.addEventListener("click", logout);
+        document.getElementById("btnAccount")?.addEventListener("click", toggleAccountMenu);
+        document.getElementById("btnChangePassword")?.addEventListener("click", openChangePassword);
+
+        /* ==========================
+           EMPLOYEE SEARCH
+        ========================== */
+
+        [
             ["btnSearchFT","ft_employeeId"],
             ["btnSearchPT","pt_employeeId"],
             ["btnSearchFW","fw_employeeId"]
-        ];
+        ].forEach(([buttonId,inputId])=>{
 
-        searchMap.forEach(([buttonId,inputId])=>{
+            const button = document.getElementById(buttonId);
+            const input = document.getElementById(inputId);
 
-            const button=document.getElementById(buttonId);
-            const input=document.getElementById(inputId);
+            if(!button || !input) return;
 
-            if(button && input){
+            button.addEventListener("click", ()=>{
+                /* Pad before searching so "123" and blur-formatting agree. */
+                const digits = input.value.replace(/\D/g,"");
+                if(digits) input.value = digits.padStart(8,"0");
+                searchEmployee(input.value.trim(), button);
+            });
 
-                button.addEventListener("click",()=>{
-                    searchEmployee(input.value.trim());
-                });
-
-                input.addEventListener("keydown",e=>{
-
-                    if(e.key==="Enter"){
-                        e.preventDefault();
-                        button.click();
-                    }
-
-                });
-
-            }
+            input.addEventListener("keydown", e=>{
+                if(e.key === "Enter"){
+                    e.preventDefault();
+                    button.click();
+                }
+            });
 
         });
 
         /* ==========================
+           NUMBER ONLY + ID FORMAT
+        ========================== */
+
+        ["ft","pt","fw"].forEach(prefix=>{
+            numberOnly(document.getElementById(prefix + "_unit"), 4);
+            numberOnly(document.getElementById(prefix + "_employeeId"), 8);
+            formatEmployeeID(document.getElementById(prefix + "_employeeId"));
+        });
+
+        /* ==========================
+           CALCULATIONS
+        ========================== */
+
+        const calcBindings = {
+            calculateFullTimer: ["ft_position","ft_firstIn","ft_lastOut"],
+            calculatePartTimer: ["pt_firstIn","pt_lastOut"],
+            calculateForeignWorker: ["fw_firstIn","fw_lastOut"]
+        };
+
+        Object.keys(calcBindings).forEach(fnName=>{
+            calcBindings[fnName].forEach(id=>{
+                const el = document.getElementById(id);
+                if(!el) return;
+                el.addEventListener("change", window[fnName]);
+                el.addEventListener("input", window[fnName]);
+            });
+        });
+
+        /* Report number is only needed for a system/device malfunction. */
+        ["ft","pt","fw"].forEach(prefix=>{
+            const reason = document.getElementById(prefix + "_reason");
+            if(reason){
+                reason.addEventListener("change", ()=>updateReportNoState(prefix));
+                updateReportNoState(prefix);
+            }
+        });
+
+        /* ==========================
+           RESET / SAVE
+        ========================== */
+
+        document.getElementById("btnResetFT")?.addEventListener("click",()=>confirmResetForm("fullTimerForm"));
+        document.getElementById("btnResetPT")?.addEventListener("click",()=>confirmResetForm("partTimerForm"));
+        document.getElementById("btnResetFW")?.addEventListener("click",()=>confirmResetForm("foreignWorkerForm"));
+
+        document.getElementById("btnSaveFT")?.addEventListener("click",saveFullTimer);
+        document.getElementById("btnSavePT")?.addEventListener("click",savePartTimer);
+        document.getElementById("btnSaveFW")?.addEventListener("click",saveForeignWorker);
+
+        /* ==========================
+           STATIC TEXT
+        ========================== */
+
+        document.querySelectorAll("[data-year]").forEach(el=>{ el.textContent = new Date().getFullYear(); });
+        document.querySelectorAll("[data-app-version]").forEach(el=>{
+            el.textContent = (typeof CONFIG !== "undefined" && CONFIG.VERSION) || "2.0";
+        });
+
+        /* ==========================
            INITIAL SCREEN
-           LOGIN = VISIBLE
+           Restore the session of this browser tab, otherwise show login.
         ========================== */
 
-        const loginContainer=document.getElementById("loginContainer");
-        const homeContainer=document.getElementById("homeContainer");
-        const otModule=document.getElementById("otModule");
-        const topbar=document.querySelector(".topbar");
+        const restored = typeof restoreSession === "function" ? restoreSession() : false;
 
-        if(loginContainer){
-            loginContainer.style.display="block";
+        if(restored){
+            let lastView = "home";
+            try{ lastView = sessionStorage.getItem("storeAppsView") || "home"; }catch(e){}
+
+            const openers = {
+                "home": showHome,
+                "management": openManagement,
+                "daily-sales": () => openDailySales(),
+                "manual-ot": openManualOT,
+                "user-management": openUserManagement
+            };
+
+            (openers[lastView] || showHome)();
+
+            if(appCurrentView === "" ) showHome();
+        }else{
+            showLogin();
         }
-
-        if(homeContainer){
-            homeContainer.style.display="none";
-        }
-
-        if(otModule){
-            otModule.style.display="none";
-        }
-
-        /* User Management must never appear on the login screen. */
-        const userManagementContainer =
-            document.getElementById("userManagementContainer");
-
-        if(userManagementContainer){
-            userManagementContainer.style.display="none";
-        }
-
-        const userManagementModule =
-            document.getElementById("userManagementModule");
-
-        if(userManagementModule){
-            userManagementModule.style.display="none";
-        }
-
-        const dailySalesContainer = document.getElementById("dailySalesContainer");
-        if(dailySalesContainer){ dailySalesContainer.style.display="none"; }
-
-        if(topbar){
-            topbar.style.display="none";
-        }
-
-        /* IMPORTANT: release page if index.html hides body */
-        document.body.style.visibility="visible";
-
-        /* ==========================
-           EMPLOYEE TYPE
-        ========================== */
-
-        const employeeType=document.getElementById("employeeType");
-
-        if(employeeType){
-
-            employeeType.addEventListener("change",function(){
-                showForm(this.value);
-            });
-
-        }
-
-        /* ==========================
-           NUMBER ONLY
-        ========================== */
-
-        numberOnly(document.getElementById("ft_unit"),4);
-        numberOnly(document.getElementById("pt_unit"),4);
-        numberOnly(document.getElementById("fw_unit"),4);
-
-        numberOnly(document.getElementById("ft_employeeId"),8);
-        numberOnly(document.getElementById("pt_employeeId"),8);
-        numberOnly(document.getElementById("fw_employeeId"),8);
-
-        /* ==========================
-           EMPLOYEE ID FORMAT
-        ========================== */
-
-        formatEmployeeID(document.getElementById("ft_employeeId"));
-        formatEmployeeID(document.getElementById("pt_employeeId"));
-        formatEmployeeID(document.getElementById("fw_employeeId"));
-
-        /* ==========================
-           FULL TIMER
-        ========================== */
-
-        document.getElementById("ft_position")
-            ?.addEventListener("change",calculateFullTimer);
-
-        document.getElementById("ft_firstIn")
-            ?.addEventListener("change",calculateFullTimer);
-
-        document.getElementById("ft_lastOut")
-            ?.addEventListener("change",calculateFullTimer);
-
-        /* ==========================
-           PART TIMER
-        ========================== */
-
-        document.getElementById("pt_firstIn")
-            ?.addEventListener("change",calculatePartTimer);
-
-        document.getElementById("pt_lastOut")
-            ?.addEventListener("change",calculatePartTimer);
-
-        /* ==========================
-           FOREIGN WORKER
-        ========================== */
-
-        document.getElementById("fw_firstIn")
-            ?.addEventListener("change",calculateForeignWorker);
-
-        document.getElementById("fw_lastOut")
-            ?.addEventListener("change",calculateForeignWorker);
-
-        /* ==========================
-           RESET BUTTONS
-        ========================== */
-
-        document.getElementById("btnResetFT")
-            ?.addEventListener("click",()=>resetForm("fullTimerForm"));
-
-        document.getElementById("btnResetPT")
-            ?.addEventListener("click",()=>resetForm("partTimerForm"));
-
-        document.getElementById("btnResetFW")
-            ?.addEventListener("click",()=>resetForm("foreignWorkerForm"));
-
-        /* ==========================
-           SAVE BUTTONS
-        ========================== */
-
-        document.getElementById("btnSaveFT")
-            ?.addEventListener("click",saveFullTimer);
-
-        document.getElementById("btnSavePT")
-            ?.addEventListener("click",savePartTimer);
-
-        document.getElementById("btnSaveFW")
-            ?.addEventListener("click",saveForeignWorker);
-
-        /* MOBILE SIDEBAR UI ONLY:
-           Close the real saMenuToggle after any sidebar action. */
-        const mobileSidebar =
-            document.querySelector(".sa-sidebar");
-
-        if(mobileSidebar && !mobileSidebar.dataset.autoCloseBound){
-            mobileSidebar.dataset.autoCloseBound = "1";
-
-            mobileSidebar.addEventListener("click",function(event){
-                const button =
-                    event.target.closest(".sa-side-link");
-
-                if(!button){
-                    return;
-                }
-
-                setTimeout(function(){
-                    const toggle =
-                        document.getElementById("saMenuToggle");
-
-                    if(toggle){
-                        toggle.checked = false;
-                    }
-                },0);
-            });
-        }
-
-        console.log("APP INIT COMPLETE");
 
     }catch(error){
 
         console.error("APP INIT ERROR:",error);
+        showLogin();
 
-        /* Never leave a blank page */
-        document.body.style.visibility="visible";
+    }finally{
 
-        const login=document.getElementById("loginContainer");
-
-        if(login){
-            login.style.display="block";
-        }
+        document.body.classList.remove("is-booting");
 
     }
 
@@ -357,13 +192,9 @@ async function initializeApplication(){
 
 /* Run correctly whether script loads before OR after DOMContentLoaded */
 if(document.readyState === "loading"){
-
     document.addEventListener("DOMContentLoaded",initializeApplication,{once:true});
-
 }else{
-
     initializeApplication();
-
 }
 
 /* ==========================================
@@ -372,313 +203,89 @@ if(document.readyState === "loading"){
 
 function numberOnly(input, maxLength){
 
-    if(!input){
-        return;
-    }
+    if(!input) return;
 
     input.addEventListener("input", function(){
-
-        // Buang semua selain nombor
-        this.value =
-            this.value.replace(/\D/g,"");
-
-        // Had maksimum digit
-        if(this.value.length > maxLength){
-
-            this.value =
-                this.value.substring(0,maxLength);
-
-        }
-
+        this.value = this.value.replace(/\D/g,"").substring(0,maxLength);
     });
 
 }
 
 /* ==========================================
-   EMPLOYEE ID FORMAT
+   EMPLOYEE ID FORMAT (pad to 8 digits)
 ========================================== */
 
 function formatEmployeeID(input){
 
-    if(!input){
-        return;
-    }
+    if(!input) return;
 
     input.addEventListener("blur", function(){
-
-        let value =
-            this.value.replace(/\D/g,"");
-
+        const value = this.value.replace(/\D/g,"");
         if(value !== ""){
-
-            this.value =
-                value.padStart(8,"0");
-
+            this.value = value.padStart(8,"0");
         }
-
     });
 
+}
+
+/* ==========================================
+   REPORT NUMBER STATE
+========================================== */
+
+function isReportNoRequired(prefix){
+    const reason = document.getElementById(prefix + "_reason");
+    return !!reason && /malfunction/i.test(reason.value || "");
+}
+
+function updateReportNoState(prefix){
+    const input = document.getElementById(prefix + "_reportNo");
+    if(!input) return;
+
+    const required = isReportNoRequired(prefix);
+    const field = input.closest(".col-6, .col-4, .col-12, .field");
+
+    input.placeholder = required ? "Required for device malfunction" : "Not required";
+    field?.classList.toggle("is-optional", !required);
+
+    if(!required){
+        input.classList.remove("input-error");
+    }
+}
+
+/* ==========================================
+   CONNECTION STATUS
+========================================== */
+
+function initConnectionStatus(){
+
+    const banner = document.getElementById("offlineBanner");
+    const pill = document.getElementById("appConnection");
+
+    const update = ()=>{
+        const online = navigator.onLine;
+        if(banner) banner.hidden = online;
+        if(pill){
+            pill.classList.toggle("is-offline", !online);
+            const label = pill.querySelector("span");
+            if(label) label.textContent = online ? "Online" : "Offline";
+        }
+    };
+
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    update();
 }
 
 /* ==========================================
    REGISTER SERVICE WORKER
 ========================================== */
 
-if("serviceWorker" in navigator){
+if("serviceWorker" in navigator && location.protocol !== "file:"){
 
     window.addEventListener("load", () => {
-
         navigator.serviceWorker
             .register("./sw.js")
-
-            .then(() => {
-
-                console.log("PWA Ready");
-
-            })
-
-            .catch(err => {
-
-                console.log(err);
-
-            });
-
+            .catch(err => console.warn("Service worker:", err));
     });
 
-}
-
-/* ==========================================
-   SHOW HOME
-========================================== */
-
-function showHome(){
-    const saMenuToggle = document.getElementById("saMenuToggle");
-    if (saMenuToggle) {
-        saMenuToggle.checked = false;
-    }
-
-
-    const topbar =
-        document.querySelector(".topbar");
-
-    if(topbar){
-
-        topbar.style.display = "flex";
-
-        if(window.innerWidth <= 768){
-
-            topbar.style.flexDirection =
-                "column";
-
-        }else{
-
-            topbar.style.flexDirection =
-                "row";
-
-        }
-
-    }
-
-    const loginContainer =
-        document.getElementById("loginContainer");
-
-    const homeContainer =
-        document.getElementById("homeContainer");
-
-    const otModule =
-        document.getElementById("otModule");
-
-    const userManagementContainer =
-        document.getElementById("userManagementContainer");
-
-    if(loginContainer){
-        loginContainer.style.display = "none";
-    }
-
-    if(homeContainer){
-        homeContainer.style.display = "block";
-    }
-
-    if(otModule){
-        otModule.style.display = "none";
-    }
-
-    /* Home must always close User Management. */
-    if(userManagementContainer){
-        userManagementContainer.style.display = "none";
-    }
-
-    const dailySalesContainer = document.getElementById("dailySalesContainer");
-    if(dailySalesContainer){ dailySalesContainer.style.display = "none"; }
-
-    const managementContainer = document.getElementById("managementContainer");
-    if(managementContainer){ managementContainer.style.display = "none"; }
-
-    /* Home Sales Dashboard loads only for authenticated users. */
-    if(typeof getCurrentUser === "function" && getCurrentUser()){
-        if(typeof initHomeSalesDashboard === "function"){
-            initHomeSalesDashboard();
-        }
-    }
-
-}
-
-/* ==========================================
-   OPEN USER MANAGEMENT
-========================================== */
-
-function openUserManagement(){
-
-    if(typeof requirePermission === "function" && !requirePermission("user_management")){
-        return;
-    }
-
-    const loginContainer = document.getElementById("loginContainer");
-    const homeContainer = document.getElementById("homeContainer");
-    const otModule = document.getElementById("otModule");
-    const userManagementContainer = document.getElementById("userManagementContainer");
-    const dailySalesContainer = document.getElementById("dailySalesContainer");
-    const managementContainer = document.getElementById("managementContainer");
-
-    if(loginContainer) loginContainer.style.display = "none";
-    if(homeContainer) homeContainer.style.display = "none";
-    if(otModule) otModule.style.display = "none";
-    if(userManagementContainer) userManagementContainer.style.display = "block";
-    if(dailySalesContainer) dailySalesContainer.style.display = "none";
-    if(managementContainer) managementContainer.style.display = "none";
-
-    const toggle = document.getElementById("saSidebarToggle");
-    if(toggle) toggle.checked = false;
-
-    if(typeof umLoadUsers === "function"){
-        umLoadUsers();
-    }
-}
-
-/* ==========================================
-   CLOSE USER MANAGEMENT
-========================================== */
-
-function closeUserManagement(){
-
-    const userManagementContainer = document.getElementById("userManagementContainer");
-    const homeContainer = document.getElementById("homeContainer");
-    const otModule = document.getElementById("otModule");
-    const dailySalesContainer = document.getElementById("dailySalesContainer");
-    const managementContainer = document.getElementById("managementContainer");
-
-    if(userManagementContainer) userManagementContainer.style.display = "none";
-    if(dailySalesContainer) dailySalesContainer.style.display = "none";
-    if(managementContainer) managementContainer.style.display = "none";
-    if(otModule) otModule.style.display = "none";
-    if(homeContainer) homeContainer.style.display = "block";
-
-    if(typeof applyRoleAccess === "function") applyRoleAccess();
-}
-
-/* ==========================================
-   OPEN MANUAL OT
-========================================== */
-
-function openManualOT(){
-
-    const homeContainer =
-        document.getElementById("homeContainer");
-
-    const otModule =
-        document.getElementById("otModule");
-
-    const dailySalesContainer =
-        document.getElementById("dailySalesContainer");
-
-    const managementContainer =
-        document.getElementById("managementContainer");
-
-    const employeeType =
-        document.getElementById("employeeType");
-
-    if(homeContainer){
-        homeContainer.style.display = "none";
-    }
-
-    if(otModule){
-        otModule.style.display = "block";
-    }
-
-    if(dailySalesContainer){
-        dailySalesContainer.style.display = "none";
-    }
-
-    if(managementContainer){
-        managementContainer.style.display = "none";
-    }
-
-    if(employeeType){
-
-        employeeType.value = "Full Timer";
-
-        showForm("Full Timer");
-
-    }
-
-}
-
-
-/* ==========================================
-   OPEN MANAGEMENT — PLACEHOLDER
-   UI ONLY. FORM WILL BE ADDED LATER.
-========================================== */
-
-function openManagement(){
-
-    /* MANAGEMENT ACCESS — LOCKED TO PERMISSION */
-    if(typeof requirePermission === "function" && !requirePermission("management")){
-        return;
-    }
-
-    const loginContainer =
-        document.getElementById("loginContainer");
-
-    const homeContainer =
-        document.getElementById("homeContainer");
-
-    const otModule =
-        document.getElementById("otModule");
-
-    const userManagementContainer =
-        document.getElementById("userManagementContainer");
-
-    const dailySalesContainer =
-        document.getElementById("dailySalesContainer");
-
-    const managementContainer =
-        document.getElementById("managementContainer");
-
-    if(loginContainer) loginContainer.style.display = "none";
-    if(homeContainer) homeContainer.style.display = "none";
-    if(otModule) otModule.style.display = "none";
-    if(userManagementContainer) userManagementContainer.style.display = "none";
-    if(dailySalesContainer) dailySalesContainer.style.display = "none";
-    if(managementContainer) managementContainer.style.display = "block";
-
-    if(typeof initManagementDashboard === "function"){
-        initManagementDashboard();
-    }
-
-    const toggle = document.getElementById("saMenuToggle");
-    if(toggle) toggle.checked = false;
-}
-
-function closeDailySales(){
-    const dailySalesContainer=document.getElementById("dailySalesContainer");
-    const homeContainer=document.getElementById("homeContainer");
-    const otModule=document.getElementById("otModule");
-    const userManagementContainer=document.getElementById("userManagementContainer");
-    const managementContainer=document.getElementById("managementContainer");
-    if(dailySalesContainer) dailySalesContainer.style.display="none";
-    if(otModule) otModule.style.display="none";
-    if(userManagementContainer) userManagementContainer.style.display="none";
-    if(managementContainer) managementContainer.style.display="none";
-    if(homeContainer) homeContainer.style.display="block";
-    if(typeof applyRoleAccess==="function") applyRoleAccess();
 }

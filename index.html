@@ -1,416 +1,298 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
 <meta charset="UTF-8">
-
-<meta name="viewport"
-      content="width=device-width, initial-scale=1.0">
-
-<title>Manual OT Claim</title>
-
-<link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/user-management.css">
-<link rel="stylesheet" href="css/daily-sales.css?v=1.0.3">
-<link rel="stylesheet" href="css/management-dashboard.css?v=1.0.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Store Apps</title>
+<meta name="description" content="Store Apps — store operations platform: daily sales, manual OT claims, management dashboard and user management.">
 
 <link rel="manifest" href="manifest.json">
-
 <meta name="theme-color" content="#C1121F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" type="image/png" href="icons/Candidate%20Apps-192.png">
+<link rel="apple-touch-icon" href="icons/Candidate%20Apps-192.png">
 
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 
-<link rel="stylesheet"
-href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-
+<!-- Module styles (kept), then the design system last so it wins. -->
+<link rel="stylesheet" href="css/user-management.css?v=2.0.0">
+<link rel="stylesheet" href="css/daily-sales.css?v=2.0.0">
+<link rel="stylesheet" href="css/management-dashboard.css?v=2.0.0">
+<link rel="stylesheet" href="css/app.css?v=2.0.0">
+<link rel="stylesheet" href="css/dashboard.css?v=2.0.0">
+<link rel="stylesheet" href="css/modules.css?v=2.0.0">
 </head>
 
-<body style="visibility:hidden;">
+<body class="is-booting">
+
+<a class="skip-link" href="#appContent">Skip to content</a>
 
 <!-- ==========================
-     Loading
+     Global loading overlay (database write flows)
 ========================== -->
-
-<div id="loading" class="overlay sa-loading" aria-live="polite" style="display:none;">
-
+<div id="loading" class="overlay sa-loading" aria-live="polite" role="status" style="display:none;">
     <div class="sa-full-loading">
         <div class="sa-full-loading-ring" aria-hidden="true">
             <div class="sa-full-loading-percent" id="globalLoadingPercent">0%</div>
         </div>
-        <div class="sa-full-loading-text">Loading...</div>
+        <div class="sa-full-loading-text">Saving…</div>
     </div>
-
 </div>
 
-
+<!-- Offline banner -->
+<div id="offlineBanner" class="offline-banner" role="status" hidden>
+    <i class="fa-solid fa-wifi"></i>
+    <span>You are offline. Changes cannot be saved until the connection returns.</span>
+</div>
 
 <!-- ==========================
-     Main Container
+     LOGIN (full screen)
 ========================== -->
-
-<div class="container">
-
-<!-- ==========================
-     STORE APPS HEADER
-========================== -->
-
-<div class="topbar">
-
-    <div class="topbar-left">
-
-        <div class="logo-circle">
-
-            <i class="fa-solid fa-store"></i>
-
-        </div>
-
-        <div>
-
-            <h2>Store Apps</h2>
-
-            <span>Store Operations Platform</span>
-
-        </div>
-
-    </div>
-
-    <div class="topbar-right">
-
-    <button
-        id="btnHome"
-        class="top-btn home">
-
-        Home
-
-    </button>
-
-    <div class="account-menu">
-
-        <button
-            id="btnAccount"
-            class="top-btn account">
-
-            <i class="fa-solid fa-user-circle"></i>
-
-            <span id="accountName">
-
-                Account
-
-            </span>
-
-            <i class="fa-solid fa-chevron-down"></i>
-
-        </button>
-
-        <div
-    id="accountDropdown"
-    class="account-dropdown">
-
-    <button id="btnChangePassword">
-
-        <i class="fa-solid fa-key"></i>
-
-        <span>Change Password</span>
-
-    </button>
-
-    <hr>
-
-    <button id="btnLogout">
-
-        <i class="fa-solid fa-right-from-bracket"></i>
-
-        <span>Logout</span>
-
-    </button>
-
-</div>
-
-</div>
-
-</div>
-
-</div> 
-
-<!-- ==========================
-     LOGIN
-========================== -->
-
 <div id="loginContainer"></div>
 
 <!-- ==========================
-     HOME
+     APPLICATION SHELL
 ========================== -->
+<div id="appShell" class="app-shell" hidden>
 
-<div id="homeContainer"></div>
+    <input type="checkbox" id="saMenuToggle" class="sa-menu-toggle" aria-hidden="true" tabindex="-1">
+    <label for="saMenuToggle" class="app-overlay" aria-hidden="true"></label>
 
-<!-- USER MANAGEMENT -->
-<div id="userManagementContainer" style="display:none"></div>
+    <!-- SIDEBAR -->
+    <aside class="app-sidebar" aria-label="Main navigation">
 
-<!-- DAILY SALES -->
-<div id="dailySalesContainer" style="display:none"></div>
+        <div class="app-brand">
+            <div class="app-brand-logo"><i class="fa-solid fa-store"></i></div>
+            <div>
+                <div class="app-brand-name">Store Apps</div>
+                <div class="app-brand-sub">Store Operations</div>
+            </div>
+            <label for="saMenuToggle" class="app-sidebar-close" aria-label="Close menu">
+                <i class="fa-solid fa-xmark"></i>
+            </label>
+        </div>
 
-<!-- MANAGEMENT -->
-<div id="managementContainer" style="display:none"></div>
+        <nav class="app-nav">
+            <div class="app-nav-label">Overview</div>
 
-<!-- ==========================
-     OT MODULE
-========================== -->
+            <button class="sa-side-link" type="button" data-view="home">
+                <i class="fa-solid fa-house"></i><span>Dashboard</span>
+            </button>
 
-<div id="otModule">
+            <button class="sa-side-link" type="button" data-view="management" data-permission="management">
+                <i class="fa-solid fa-briefcase"></i><span>Management</span>
+            </button>
 
-    <!-- Employee Type -->
+            <div class="app-nav-label">Operations</div>
 
-    <div class="card">
+            <button class="sa-side-link" type="button" data-view="daily-sales" data-permission="daily_sales">
+                <i class="fa-solid fa-chart-column"></i><span>Daily Sales</span>
+            </button>
 
-        <div class="row">
+            <button class="sa-side-link" type="button" data-view="manual-ot" data-permission="manual_ot">
+                <i class="fa-solid fa-clipboard-list"></i><span>Manual OT Claim</span>
+            </button>
 
-            <div class="col-12">
+            <button class="sa-side-link" type="button" data-permission="employee_database" disabled>
+                <i class="fa-regular fa-user"></i><span>Employee</span><em class="app-soon">Soon</em>
+            </button>
 
-                <label>Employee Type</label>
+            <button class="sa-side-link" type="button" data-permission="reports" disabled>
+                <i class="fa-solid fa-chart-pie"></i><span>Reports</span><em class="app-soon">Soon</em>
+            </button>
 
-                <select id="employeeType">
+            <div class="app-nav-label">Administration</div>
 
-                    <option value="">
-                        Select Employee Type
-                    </option>
+            <button class="sa-side-link" type="button" data-view="user-management" data-permission="user_management">
+                <i class="fa-solid fa-users-gear"></i><span>User Management</span>
+            </button>
 
-                    <option value="Full Timer">
-                        Full Timer
-                    </option>
+            <button class="sa-side-link" type="button" data-permission="settings" disabled>
+                <i class="fa-solid fa-gear"></i><span>Settings</span><em class="app-soon">Soon</em>
+            </button>
+        </nav>
 
-                    <option value="Part Timer">
-                        Part Timer
-                    </option>
+        <div class="app-sidebar-footer">
+            <div class="app-user-card">
+                <div class="app-avatar" data-user-initials>SA</div>
+                <div class="app-user-meta">
+                    <strong data-user-name-display>Store User</strong>
+                    <span data-role-display>User</span>
+                </div>
+            </div>
+            <button class="sa-side-link sa-logout" type="button" data-action="logout">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i><span>Logout</span>
+            </button>
+        </div>
+    </aside>
 
-                    <option value="Foreign Worker">
-                        Foreign Worker
-                    </option>
+    <!-- MAIN COLUMN -->
+    <div class="app-main">
 
-                </select>
-
+        <header class="app-header topbar">
+            <div class="app-header-left">
+                <label for="saMenuToggle" class="app-icon-btn app-menu-btn" aria-label="Open menu">
+                    <i class="fa-solid fa-bars"></i>
+                </label>
+                <div class="app-crumbs">
+                    <span class="app-crumb-root">Store Apps</span>
+                    <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                    <strong id="appPageTitle">Dashboard</strong>
+                </div>
             </div>
 
-        </div>
+            <div class="app-header-right">
+                <span class="app-status" id="appConnection" title="Connection status">
+                    <i class="fa-solid fa-circle"></i><span>Online</span>
+                </span>
 
+                <div class="account-menu">
+                    <button id="btnAccount" class="app-account-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="accountDropdown">
+                        <span class="app-avatar app-avatar-sm" data-user-initials>SA</span>
+                        <span id="accountName" class="app-account-name">Account</span>
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+
+                    <div id="accountDropdown" class="account-dropdown" role="menu">
+                        <div class="account-dropdown-head">
+                            <strong data-user-name-display>Store User</strong>
+                            <span data-role-display>User</span>
+                        </div>
+                        <button id="btnChangePassword" type="button" role="menuitem">
+                            <i class="fa-solid fa-key"></i><span>Change Password</span>
+                        </button>
+                        <button id="btnLogout" type="button" role="menuitem" class="is-danger">
+                            <i class="fa-solid fa-right-from-bracket"></i><span>Logout</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main id="appContent" class="app-content" tabindex="-1">
+
+            <!-- HOME -->
+            <section id="homeContainer" class="app-view" data-view-name="home" hidden></section>
+
+            <!-- MANAGEMENT -->
+            <section id="managementContainer" class="app-view" data-view-name="management" hidden></section>
+
+            <!-- DAILY SALES -->
+            <section id="dailySalesContainer" class="app-view" data-view-name="daily-sales" hidden></section>
+
+            <!-- USER MANAGEMENT -->
+            <section id="userManagementContainer" class="app-view" data-view-name="user-management" hidden></section>
+
+            <!-- MANUAL OT -->
+            <section id="otModule" class="app-view ot-module" data-view-name="manual-ot" hidden>
+
+                <div class="page-head">
+                    <div>
+                        <div class="page-eyebrow">HR Operations</div>
+                        <h1 class="page-title">Manual OT Claim</h1>
+                        <p class="page-sub">Record overtime that was not captured by the attendance system. Hours and approved OT are calculated automatically.</p>
+                    </div>
+                </div>
+
+                <div class="ot-type-card">
+                    <label class="field-label" for="employeeType">Employee Type</label>
+
+                    <div class="segmented" role="tablist" aria-label="Employee type">
+                        <button type="button" role="tab" class="segmented-btn" data-employee-type="Full Timer">
+                            <i class="fa-solid fa-user-tie"></i><span>Full Timer</span>
+                        </button>
+                        <button type="button" role="tab" class="segmented-btn" data-employee-type="Part Timer">
+                            <i class="fa-solid fa-user-clock"></i><span>Part Timer</span>
+                        </button>
+                        <button type="button" role="tab" class="segmented-btn" data-employee-type="Foreign Worker">
+                            <i class="fa-solid fa-earth-asia"></i><span>Foreign Worker</span>
+                        </button>
+                    </div>
+
+                    <!-- Source of truth for the existing OT logic (kept, visually hidden) -->
+                    <select id="employeeType" class="visually-hidden" tabindex="-1" aria-hidden="true">
+                        <option value="">Select Employee Type</option>
+                        <option value="Full Timer">Full Timer</option>
+                        <option value="Part Timer">Part Timer</option>
+                        <option value="Foreign Worker">Foreign Worker</option>
+                    </select>
+                </div>
+
+                <div id="fullTimerContainer"></div>
+                <div id="partTimerContainer"></div>
+                <div id="foreignWorkerContainer"></div>
+            </section>
+
+            <footer class="app-footer">
+                <span>© <span data-year>2026</span> Store Apps</span>
+                <span class="app-footer-dot">•</span>
+                <span>Version <span data-app-version>2.0</span></span>
+            </footer>
+        </main>
     </div>
-
-    <!-- FULL TIMER -->
-
-    <div id="fullTimerContainer"></div>
-
-    <!-- PART TIMER -->
-
-    <div id="partTimerContainer"></div>
-
-    <!-- FOREIGN WORKER -->
-
-    <div id="foreignWorkerContainer"></div>
-
-</div>
-
-<!-- ==========================
-     Success Modal
-========================== -->
-
-<div id="successModal" class="modal">
-
-    <div class="modal-box">
-
-        <div class="modal-icon">
-
-            ✓
-
-        </div>
-
-        <div class="modal-title">
-
-            Success
-
-        </div>
-
-        <div
-            id="successText"
-            class="modal-text">
-
-            Saved Successfully
-
-        </div>
-
-        <button
-            class="btn btn-success"
-            onclick="closeSuccess()">
-
-            OK
-
-        </button>
-
-    </div>
-
-</div>
-
-<!-- ==========================
-     Validation Modal
-========================== -->
-
-<div id="validationModal" class="modal">
-
-    <div class="modal-box">
-
-        <div
-            class="modal-icon"
-            style="background:#F59E0B;">
-
-            !
-
-        </div>
-
-        <div class="modal-title">
-
-            Required Fields
-
-        </div>
-
-        <div
-            id="validationList"
-            class="modal-text"
-            style="text-align:left;margin-top:20px;">
-
-        </div>
-
-        <button
-            class="btn btn-success"
-            onclick="closeValidation()">
-
-            OK
-
-        </button>
-
-    </div>
-
 </div>
 
 <!-- ==========================
      CHANGE PASSWORD MODAL
 ========================== -->
-
-<div id="changePasswordModal" class="modal">
-
+<div id="changePasswordModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="cpTitle">
     <div class="modal-box change-password-box">
+        <button type="button" class="modal-close" aria-label="Close" onclick="closeChangePassword()">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
 
-        <div class="modal-icon">
+        <div class="modal-icon"><i class="fa-solid fa-key"></i></div>
+        <div class="modal-title" id="cpTitle">Change Password</div>
+        <div class="modal-text">Use at least 6 characters. Avoid reusing your current password.</div>
 
-            <i class="fa-solid fa-key"></i>
-
-        </div>
-
-        <div class="modal-title">
-
-            Change Password
-
-        </div>
-
-        <div class="modal-text">
-
-            Please enter your password details.
-
-        </div>
-
-        <div class="login-form">
-
-            <label>Current Password</label>
-
+        <form class="login-form" onsubmit="event.preventDefault(); changePassword();" autocomplete="off">
+            <label for="currentPassword">Current Password</label>
             <div class="password-box">
-
-    <input
-        type="password"
-        id="currentPassword"
-        placeholder="Current Password">
-
-            <i
-        id="toggleCurrentPassword"
-        class="fa-solid fa-eye password-toggle"></i>
-
+                <input type="password" id="currentPassword" placeholder="Current password" autocomplete="current-password">
+                <i id="toggleCurrentPassword" class="fa-solid fa-eye password-toggle" role="button" tabindex="0" aria-label="Show password"></i>
             </div>
 
-            <label>New Password</label>
-
+            <label for="newPassword">New Password</label>
             <div class="password-box">
-
-    <input
-        type="password"
-        id="newPassword"
-        placeholder="New Password">
-
-            <i
-        id="toggleNewPassword"
-        class="fa-solid fa-eye password-toggle"></i>
-
+                <input type="password" id="newPassword" placeholder="New password" autocomplete="new-password">
+                <i id="toggleNewPassword" class="fa-solid fa-eye password-toggle" role="button" tabindex="0" aria-label="Show password"></i>
             </div>
 
-            <label>Confirm Password</label>
-
+            <label for="confirmPassword">Confirm Password</label>
             <div class="password-box">
+                <input type="password" id="confirmPassword" placeholder="Confirm new password" autocomplete="new-password">
+                <i id="toggleConfirmPassword" class="fa-solid fa-eye password-toggle" role="button" tabindex="0" aria-label="Show password"></i>
+            </div>
 
-    <input
-        type="password"
-        id="confirmPassword"
-        placeholder="Confirm Password">
-
-         <i
-        id="toggleConfirmPassword"
-        class="fa-solid fa-eye password-toggle"></i>
-
-        </div>
-
-        </div>
-
-        <div style="display:flex;gap:12px;margin-top:30px;">
-
-            <button
-                class="btn btn-secondary"
-                onclick="closeChangePassword()">
-
-                Cancel
-
-            </button>
-
-            <button
-                class="btn btn-success"
-                id="btnSavePassword"
-                onclick="changePassword()">
-
-                Save
-
-            </button>
-
-        </div>
-
+            <div class="modal-actions">
+                <button class="btn btn-secondary" type="button" onclick="closeChangePassword()">Cancel</button>
+                <button class="btn btn-success" type="submit" id="btnSavePassword">Save</button>
+            </div>
+        </form>
     </div>
-
 </div>
-
-</div> <!-- container -->
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-<script src="js/config.js?v=3.2"></script>
-<script src="js/api.js?v=4.0"></script>
-<script src="js/ui.js?v=4.5"></script>
-<script src="js/roles.js"></script>
-<script src="js/auth.js?v=3.2"></script>
-<script src="js/employee.js?v=4.2"></script>
-<script src="js/calculator.js?v=4.3"></script>
-<script src="js/save.js?v=4.4"></script>
-<script src="js/account.js?v=4.5"></script>
-<script src="js/script-search.js"></script>
-<script src="js/user-management.js"></script>
-<script src="js/daily-sales.js?v=1.0.5"></script>
-<script src="js/management-dashboard.js?v=1.0.0"></script>
-<script src="js/home-dashboard.js?v=1.0.0"></script>
-<script src="js/script-init.js"></script>
+<script src="js/config.js?v=2.0.0"></script>
+<script src="js/api.js?v=2.0.0"></script>
+<script src="js/ui.js?v=2.0.0"></script>
+<script src="js/roles.js?v=2.0.0"></script>
+<script src="js/router.js?v=2.0.0"></script>
+<script src="js/auth.js?v=2.0.0"></script>
+<script src="js/calculator.js?v=2.0.0"></script>
+<script src="js/save.js?v=2.0.0"></script>
+<script src="js/account.js?v=2.0.0"></script>
+<script src="js/script-search.js?v=2.0.0"></script>
+<script src="js/user-management.js?v=2.0.0"></script>
+<script src="js/daily-sales.js?v=2.0.0"></script>
+<script src="js/management-dashboard.js?v=2.0.0"></script>
+<script src="js/home-dashboard.js?v=2.0.0"></script>
+<script src="js/script-init.js?v=2.0.0"></script>
 
 </body>
-
 </html>

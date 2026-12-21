@@ -1,2 +1,70 @@
-# manual-ot-claim
-Manual OT Claim Management System
+# Store Apps
+
+Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, Management dashboard and User Management. Static front end (GitHub Pages / any static host) talking to two Google Apps Script Web Apps.
+
+## Version 2.0.0 — audit and redesign
+
+### What changed for users
+
+- **New app shell.** A fixed sidebar and header on every screen. Before, the sidebar only existed on Home, so Daily Sales, Manual OT, Management and User Management had to go "Home" first, and Home showed two headers.
+- **Modern UI.** One design system (`css/app.css`) for colours, type (Plus Jakarta Sans), cards, forms, tables, modals and alerts. Login has a split hero layout. Mobile uses a slide-out drawer, a sticky Save bar and touch-sized controls.
+- **Manual OT.**
+  - Employee Type is a three-way switch instead of a dropdown.
+  - The form is in three numbered sections, and the calculated hours stand out.
+  - Reset asks before clearing a filled form.
+  - Missing fields scroll into view, and their red outline goes away once they are fixed.
+- **Remembers the session.** Refreshing the page keeps you signed in on the same screen. The session is per tab and ends when the tab closes.
+- **Faster dashboards.** Read requests to the Daily Sales API are cached for 2 minutes, identical requests share one call, and at most 6 run at once. A typical session went from **79 → 25** API calls. Refresh still fetches fresh data.
+- Inline login errors, Enter-to-sign-in, an online/offline indicator, toasts, and keyboard support (Esc closes menus and modals; password eye icons work with the keyboard).
+
+### Bugs fixed
+
+| # | Area | Problem | Fix |
+|---|------|---------|-----|
+| 1 | OT calculator | On Safari/iPhone (and the installed iOS PWA), `new Date("2000-01-01 08:00")` is *Invalid Date*, so Work Hours / Approved OT showed **NaN**. | Times are parsed as minutes, with no `Date` parsing. Results match the old formula for every minute of the day (unit-tested). |
+| 2 | OT calculator | Full Timer with **no Position** got App Hours = 0, so every worked hour counted as Approved OT. | OT is only calculated once a Position is chosen. |
+| 3 | OT validation | Report Number was required for *every* reason except "Ot Capped", including "Training at HQ" and "Replacement Leave (PH)", even though the form says it is only for a device malfunction. | Report Number is required only for *Sistem/Device Malfunction*. The field shows "not required" otherwise. |
+| 4 | OT save | Double-tapping SAVE could submit the same claim twice. `showError(result.message)` could show "undefined". | Save is locked while a request is running, and a fallback message is used. Future Actual Dates are rejected. |
+| 5 | Employee search | Used the non-standard global `event` (undefined in Firefox). It put the button into loading, restored it immediately, then set it to loading again. | The button is passed in explicitly, with a single loading state and double-click protection. Missing fields no longer write "undefined". |
+| 6 | Home dashboard | The Business Date / Total Record / Total Store / APSD Budget cards were **never filled in**. The script meant to fill them sat inside `home.html`, and scripts inserted with `innerHTML` never run. | These values are now filled by `home-dashboard.js` as a summary strip. The dead scripts and about 1,400 lines of inline CSS were removed. |
+| 7 | Home dashboard | Changing dates quickly could let a slower, older response overwrite the newer date. The MTD table hid and re-appeared on every reload (layout jump). | A request token drops stale responses, and the table updates in place. |
+| 8 | Home dashboard | Store names were inserted into the MTD table without escaping (HTML injection). | Store names are escaped. |
+| 9 | Navigation | Seven copy-pasted show/hide functions disagreed, e.g. opening Daily Sales did not hide Management, and two different `openUserManagement()` existed. | A single router, `js/router.js` → `showView()`. |
+| 10 | Logout | Only hid containers, so the previous user's figures, forms and cached data stayed in memory on shared store devices. | Logout clears the session and reloads the page. |
+| 11 | Auth | `currentUser` was an undeclared implicit global. | It is declared properly, and passwords are never written to storage. |
+| 12 | Management | "Stores With Growth Potential" could list stores that were already **above** budget, in red. | Only stores below budget are listed. |
+| 13 | API | When Apps Script returned an HTML page (permissions/deployment problem), users saw `Unexpected token '<'`. The 10 s timeout was too short for cold starts. | Friendly message, 20–25 s timeout, and offline detection before sending. |
+| 14 | PWA | `apple-touch-icon` pointed to a missing file. The service worker had no fetch handler, so the app did not work offline. | Correct icon path. The service worker is network-first with an offline fallback for the app shell, and it never caches API calls. |
+| 15 | Files | `components/user-management` had no extension. `js/script.js` (942 lines) and `js/employee.js` were not loaded anywhere. `css/style.css` duplicated the new styles. Two `checkInternet()` definitions existed. | Renamed to `.html`, dead files removed, duplicates merged. |
+| 16 | HTML | The OT forms had mis-nested `<div class="row">` blocks. Labels were not linked to their inputs. | Rewritten with valid nesting and `label for=` links. Every field ID and option value is unchanged. |
+
+### ⚠️ Needs attention on the backend (cannot be fixed in the front end)
+
+1. **No server-side session.** The front end sends `username` / `adminUsername` in each request, and there is no token. Anyone who knows the Web App URL can call `getUserManagementData` or `saveUser` while claiming to be an admin. *Recommendation:* when `login` succeeds, return a random token and store it with an expiry (for example in `CacheService`). Then require that token on every action and look the role up on the server.
+2. **Permissions are enforced only in the browser.** Hiding a menu item does not stop the API from being called. Check permissions inside each Apps Script action as well.
+3. **Passwords:** make sure they are stored hashed and salted (for example SHA-256 with a per-user salt via `Utilities.computeDigest`), not in plain text in the sheet.
+4. **Inconsistent "Reason" values:** Full Timer saves `Sistem/Device Malfunction`, but Part Timer and Foreign Worker save `Sistem/Device Malfunction (Please Provide Report Number at the Column "O")`. These were left unchanged so existing reports keep working. Standardise them when convenient.
+5. `js/daily-sales-ocr.js` (receipt scanning) exists but is not loaded in `index.html`. Add `<script src="js/daily-sales-ocr.js"></script>` if you want it back.
+
+### Project structure
+
+```
+index.html                  App shell (sidebar, header, views, modals)
+components/*.html           Screens loaded at start-up
+css/app.css                 Design system + shell + login + forms
+css/dashboard.css           Home dashboard
+css/modules.css             Brings Daily Sales / Management / Users onto the design system
+css/daily-sales.css, css/management-dashboard.css, css/user-management.css   Module styles
+js/config.js                API URLs
+js/api.js                   Main API client
+js/router.js                Navigation (showView)
+js/auth.js, js/account.js   Login, session, logout, change password
+js/roles.js                 Permissions
+js/calculator.js, js/save.js, js/script-search.js   Manual OT
+js/home-dashboard.js, js/management-dashboard.js, js/daily-sales.js, js/user-management.js
+sw.js, manifest.json        PWA
+```
+
+### Deploying
+
+No build step is needed. Push to the GitHub Pages branch as before. Component files are fetched with `cache: "no-cache"`, and the service worker is network-first, so users get the new version on their next load.
