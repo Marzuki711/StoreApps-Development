@@ -306,7 +306,7 @@ function homeSetGreeting(){
     const el = document.querySelector("[data-home-greeting]");
 
     if(el){
-        el.textContent = part + ", " + homeTitleCase(name);
+        el.textContent = part + ", " + (typeof shortPersonName === "function" ? shortPersonName(name) : homeTitleCase(name));
     }
 }
 
