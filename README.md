@@ -2,6 +2,10 @@
 
 Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, Management dashboard and User Management. Static front end (GitHub Pages / any static host) talking to two Google Apps Script Web Apps.
 
+## Version 3.5.1 — Attendance permission
+
+- The Attendance page and its "Employee" menu section now use their own **Attendance** permission (column "Attendance" in the `Permissions` sheet) in place of Employee Database. Admins keep full access.
+
 ## Version 3.5.0 — Export Excel for Manual OT Claim
 
 - Manual OT Claim has an **Export Excel** button. It downloads the selected tab's claims (Full Timer, Part Timer or Foreign Worker) between Date from and Date to.
