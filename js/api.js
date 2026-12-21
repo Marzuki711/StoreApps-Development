@@ -69,3 +69,32 @@ async function callAPI(action, data = {}) {
     }
 
 }
+
+/* ==========================================
+   WARM-UP (v2.3)
+   Google Apps Script starts slowly when it has been idle ("cold start").
+   While the login screen is open, send each Web App a tiny request so it
+   is already running when the user signs in. The response is ignored and
+   no data is read or changed.
+========================================== */
+
+const WARM_UP_EVERY_MS = 4 * 60 * 1000;
+const warmUpLast = {};
+
+function warmUpServer(url, body){
+    if(!url || !navigator.onLine) return;
+    const now = Date.now();
+    if(warmUpLast[url] && now - warmUpLast[url] < WARM_UP_EVERY_MS) return;
+    warmUpLast[url] = now;
+    try{
+        fetch(url, { method:"POST", mode:"no-cors", body, keepalive:true }).catch(() => {});
+    }catch(_){ /* ignore */ }
+}
+
+function warmUpServers(){
+    if(typeof CONFIG === "undefined") return;
+    const form = new FormData();
+    form.append("payload", JSON.stringify({ action:"ping", data:{} }));
+    warmUpServer(CONFIG.WEB_APP_URL, form);
+    warmUpServer(CONFIG.DAILY_SALES_API_URL, JSON.stringify({ action:"ping", data:{} }));
+}

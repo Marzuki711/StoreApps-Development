@@ -276,8 +276,10 @@ async function loadComponent(file,target){
 
         if(!html){
 
-            /* no-cache: revalidate so a new deployment is picked up immediately */
-            const response=await fetch(file,{cache:"no-cache"});
+            /* Versioned URL: the service worker serves it from the device
+               cache, and a new release (new CONFIG.VERSION) fetches it again. */
+            const version=typeof CONFIG!=="undefined" && CONFIG.VERSION ? CONFIG.VERSION : Date.now();
+            const response=await fetch(file+"?v="+encodeURIComponent(version));
 
             if(!response.ok){
                 throw new Error(file+" not found");

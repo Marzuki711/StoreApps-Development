@@ -603,60 +603,37 @@ async function loadHomeSalesDashboard(dateOverride=""){
         const lastWeekEndDate = previousWeekDate;
         const lastWeekDates = homeWeeklyDates(lastWeekEndDate);
 
-        const currentWeekRequests = currentWeekDates.map(date =>
-            callDailySalesAPI(
-                "getDailySalesList",
-                {
-                    username,
-                    role,
-                    date
-                }
-            )
+        /*
+         * SPEED (v2.3): the KPI cards only need the store list and the
+         * selected date. Ask for those first (high priority) and show them
+         * as soon as they arrive; week comparison and MTD follow.
+         */
+        const storePromise = callDailySalesAPI(
+            "getDailySalesStores",
+            { username, role },
+            { priority: true }
         );
 
-        const lastWeekRequests = lastWeekDates.map(date =>
-            callDailySalesAPI(
-                "getDailySalesList",
-                {
-                    username,
-                    role,
-                    date
-                }
-            )
+        const listPromise = callDailySalesAPI(
+            "getDailySalesList",
+            { username, role, date: homeSalesDate },
+            { priority: true }
         );
 
-        const [storeResponse,listResponse,previousListResponse,currentWeekResponses,lastWeekResponses] = await Promise.all([
+        const previousListPromise = callDailySalesAPI(
+            "getDailySalesList",
+            { username, role, date: previousWeekDate }
+        );
 
-            callDailySalesAPI(
-                "getDailySalesStores",
-                {
-                    username,
-                    role
-                }
-            ),
+        const currentWeekPromise = Promise.all(currentWeekDates.map(date =>
+            callDailySalesAPI("getDailySalesList", { username, role, date })
+        ));
 
-            callDailySalesAPI(
-                "getDailySalesList",
-                {
-                    username,
-                    role,
-                    date:homeSalesDate
-                }
-            ),
+        const lastWeekPromise = Promise.all(lastWeekDates.map(date =>
+            callDailySalesAPI("getDailySalesList", { username, role, date })
+        ));
 
-            callDailySalesAPI(
-                "getDailySalesList",
-                {
-                    username,
-                    role,
-                    date:previousWeekDate
-                }
-            ),
-
-            Promise.all(currentWeekRequests),
-            Promise.all(lastWeekRequests)
-
-        ]);
+        const [storeResponse,listResponse] = await Promise.all([storePromise,listPromise]);
 
         if(loadToken !== homeLoadToken){
             return true;
@@ -697,389 +674,408 @@ async function loadHomeSalesDashboard(dateOverride=""){
          * stores have not submitted on one or more days.
          * Existing Week-on-Week comparison below remains unchanged.
          */
-        const weeklyApsd =
-            homeWeeklyApsdFromResponses(
-                currentWeekResponses,
+        const render = (currentWeekResponses, lastWeekResponses, previousListResponse, partial) => {
+
+            const weeklyApsd =
+                homeWeeklyApsdFromResponses(
+                    currentWeekResponses,
+                    totalStores
+                );
+
+            const lastWeeklyApsd =
+                homeWeeklyApsdFromResponses(
+                    lastWeekResponses,
+                    totalStores
+                );
+
+            /*
+             * One submitted store = one unique Store No.
+             */
+            const submittedSet = new Set(
+                rows
+                    .map(r =>
+                        String(r.storeNo || "")
+                            .replace(/^#/,"")
+                            .trim()
+                    )
+                    .filter(Boolean)
+            );
+
+            const submittedStores = submittedSet.size;
+
+            const pendingStores =
+                Math.max(totalStores - submittedStores,0);
+
+            const totalRecord = rows.length;
+
+            const merchandiseSales =
+                rows.reduce(
+                    (sum,r) =>
+                        sum +
+                        (
+                            Number(
+                                String(
+                                    r.totalMerchandiseSales ?? ""
+                                ).replace(/,/g,"")
+                            ) || 0
+                        ),
+                    0
+                );
+
+            const totalCustomer =
+                rows.reduce(
+                    (sum,r) =>
+                        sum +
+                        (
+                            Number(
+                                String(
+                                    r.totalCustomer ?? ""
+                                ).replace(/,/g,"")
+                            ) || 0
+                        ),
+                    0
+                );
+
+            /*
+             * Week-on-week comparison uses the same selected date
+             * against the date exactly 7 days earlier.
+             * Existing KPI calculations remain unchanged.
+             */
+            const previousRows =
+                previousListResponse?.status && Array.isArray(previousListResponse.rows)
+                    ? previousListResponse.rows
+                    : [];
+
+            const previousMerchandiseSales =
+                previousRows.reduce(
+                    (sum,r) =>
+                        sum +
+                        (
+                            Number(
+                                String(
+                                    r.totalMerchandiseSales ?? ""
+                                ).replace(/,/g,"")
+                            ) || 0
+                        ),
+                    0
+                );
+
+            const previousCustomer =
+                previousRows.reduce(
+                    (sum,r) =>
+                        sum +
+                        (
+                            Number(
+                                String(
+                                    r.totalCustomer ?? ""
+                                ).replace(/,/g,"")
+                            ) || 0
+                        ),
+                    0
+                );
+
+            const previousApsdSales =
                 totalStores
-            );
+                    ? previousMerchandiseSales / totalStores
+                    : 0;
 
-        const lastWeeklyApsd =
-            homeWeeklyApsdFromResponses(
-                lastWeekResponses,
+            const previousApsdCustomer =
                 totalStores
-            );
+                    ? previousCustomer / totalStores
+                    : 0;
 
-        /*
-         * One submitted store = one unique Store No.
-         */
-        const submittedSet = new Set(
-            rows
-                .map(r =>
-                    String(r.storeNo || "")
-                        .replace(/^#/,"")
-                        .trim()
-                )
-                .filter(Boolean)
-        );
+            /*
+             * Budget comes from the Area/store list.
+             * It is calculated for ALL stores, not only submitted stores.
+             */
+            const totalBudget =
+                homeSalesStores.reduce(
+                    (sum,s) =>
+                        sum +
+                        (
+                            Number(
+                                String(
+                                    s.budgetSales ?? ""
+                                ).replace(/,/g,"")
+                            ) || 0
+                        ),
+                    0
+                );
 
-        const submittedStores = submittedSet.size;
+            const apsdSales =
+                totalStores
+                    ? merchandiseSales / totalStores
+                    : 0;
 
-        const pendingStores =
-            Math.max(totalStores - submittedStores,0);
+            const apsdCustomer =
+                totalStores
+                    ? totalCustomer / totalStores
+                    : 0;
 
-        const totalRecord = rows.length;
+            const apsdBudget =
+                totalStores
+                    ? totalBudget / totalStores
+                    : 0;
 
-        const merchandiseSales =
-            rows.reduce(
-                (sum,r) =>
-                    sum +
-                    (
-                        Number(
-                            String(
-                                r.totalMerchandiseSales ?? ""
-                            ).replace(/,/g,"")
-                        ) || 0
-                    ),
-                0
-            );
+            const budgetPerformance =
+                apsdBudget > 0
+                    ? (apsdSales / apsdBudget) * 100
+                    : 0;
 
-        const totalCustomer =
-            rows.reduce(
-                (sum,r) =>
-                    sum +
-                    (
-                        Number(
-                            String(
-                                r.totalCustomer ?? ""
-                            ).replace(/,/g,"")
-                        ) || 0
-                    ),
-                0
-            );
+            const submissionPct =
+                totalStores
+                    ? (submittedStores / totalStores) * 100
+                    : 0;
 
-        /*
-         * Week-on-week comparison uses the same selected date
-         * against the date exactly 7 days earlier.
-         * Existing KPI calculations remain unchanged.
-         */
-        const previousRows =
-            previousListResponse?.status && Array.isArray(previousListResponse.rows)
-                ? previousListResponse.rows
-                : [];
-
-        const previousMerchandiseSales =
-            previousRows.reduce(
-                (sum,r) =>
-                    sum +
-                    (
-                        Number(
-                            String(
-                                r.totalMerchandiseSales ?? ""
-                            ).replace(/,/g,"")
-                        ) || 0
-                    ),
-                0
-            );
-
-        const previousCustomer =
-            previousRows.reduce(
-                (sum,r) =>
-                    sum +
-                    (
-                        Number(
-                            String(
-                                r.totalCustomer ?? ""
-                            ).replace(/,/g,"")
-                        ) || 0
-                    ),
-                0
-            );
-
-        const previousApsdSales =
-            totalStores
-                ? previousMerchandiseSales / totalStores
-                : 0;
-
-        const previousApsdCustomer =
-            totalStores
-                ? previousCustomer / totalStores
-                : 0;
-
-        /*
-         * Budget comes from the Area/store list.
-         * It is calculated for ALL stores, not only submitted stores.
-         */
-        const totalBudget =
-            homeSalesStores.reduce(
-                (sum,s) =>
-                    sum +
-                    (
-                        Number(
-                            String(
-                                s.budgetSales ?? ""
-                            ).replace(/,/g,"")
-                        ) || 0
-                    ),
-                0
-            );
-
-        const apsdSales =
-            totalStores
-                ? merchandiseSales / totalStores
-                : 0;
-
-        const apsdCustomer =
-            totalStores
-                ? totalCustomer / totalStores
-                : 0;
-
-        const apsdBudget =
-            totalStores
-                ? totalBudget / totalStores
-                : 0;
-
-        const budgetPerformance =
-            apsdBudget > 0
-                ? (apsdSales / apsdBudget) * 100
-                : 0;
-
-        const submissionPct =
-            totalStores
-                ? (submittedStores / totalStores) * 100
-                : 0;
-
-        /*
-         * KPI CARDS
-         */
-        homeSetText(
-            "homeTotalSales",
-            homeMoney(merchandiseSales)
-        );
-
-        homeSetText(
-            "homeApsdSales",
-            homeMoney(apsdSales)
-        );
-
-        homeSetText(
-            "homeTotalCustomer",
-            homeNumber(totalCustomer)
-        );
-
-        homeSetText(
-            "homeApsdCustomer",
-            homeNumber(apsdCustomer)
-        );
-
-        /*
-         * WEEK-ON-WEEK COMPARISON — visual/additive only.
-         */
-        homeSetText(
-            "homeWowApsdSales",
-            homeMoney(apsdSales)
-        );
-
-        homeSetText(
-            "homeWowLastApsdSales",
-            homeMoney(previousApsdSales)
-        );
-
-        homeSetText(
-            "homeWowApsdCustomer",
-            homeNumber(apsdCustomer)
-        );
-
-        homeSetText(
-            "homeWowLastApsdCustomer",
-            homeNumber(previousApsdCustomer)
-        );
-
-        homeSetWowChange(
-            "homeWowSalesChange",
-            apsdSales,
-            previousApsdSales
-        );
-
-        homeSetWowChange(
-            "homeWowCustomerChange",
-            apsdCustomer,
-            previousApsdCustomer
-        );
-
-        /*
-         * ADDITIVE WEEKLY APSD COMPARISON
-         * Do not replace/remove the existing Week-on-Week section.
-         */
-        homeSetText(
-            "homeWeeklyApsdSales",
-            homeMoney(weeklyApsd.sales)
-        );
-
-        homeSetText(
-            "homeWeeklyLastApsdSales",
-            homeMoney(lastWeeklyApsd.sales)
-        );
-
-        homeSetText(
-            "homeWeeklyApsdCustomer",
-            homeNumber(weeklyApsd.customer)
-        );
-
-        homeSetText(
-            "homeWeeklyLastApsdCustomer",
-            homeNumber(lastWeeklyApsd.customer)
-        );
-
-        homeSetWeeklyApsdChange(
-            "homeWeeklyApsdSalesChange",
-            weeklyApsd.sales,
-            lastWeeklyApsd.sales
-        );
-
-        homeSetWeeklyApsdChange(
-            "homeWeeklyApsdCustomerChange",
-            weeklyApsd.customer,
-            lastWeeklyApsd.customer
-        );
-
-        homeSetWeeklyApsdPeriod(
-            "homeWeeklyApsdThisPeriod",
-            currentWeekDates[0],
-            currentWeekDates[6]
-        );
-
-        homeSetWeeklyApsdPeriod(
-            "homeWeeklyApsdLastPeriod",
-            lastWeekDates[0],
-            lastWeekDates[6]
-        );
-
-        homeSetText(
-            "homeSalesLabel",
-            homeDisplayDate(homeSalesDate)
-        );
-
-        /*
-         * STORE SUBMISSION
-         */
-        homeSetText(
-            "homeSubmittedStores",
-            homeNumber(submittedStores)
-        );
-
-        homeSetText(
-            "homeTotalStores",
-            homeNumber(totalStores)
-        );
-
-        homeSetText(
-            "homeSubmittedLabel",
-            homeNumber(submittedStores) + " SUBMITTED"
-        );
-
-        homeSetText(
-            "homePendingStores",
-            homeNumber(pendingStores) + " PENDING"
-        );
-
-        homeSetText(
-            "homeSubmissionPct",
-            Math.round(submissionPct) + "%"
-        );
-
-        /*
-         * APSD BUDGET PERFORMANCE
-         *
-         * IMPORTANT:
-         * The HTML uses separate IDs for Merchandise Sales
-         * and Budget. Do not write into a removed/old
-         * "homeBudgetValues" element.
-         */
-        homeSetText(
-            "homeBudgetPct",
-            homePercent(budgetPerformance)
-        );
-
-        homeSetText(
-            "homeApsdBudgetActual",
-            homeMoney(apsdSales)
-        );
-
-        homeSetText(
-            "homeApsdBudgetTarget",
-            homeMoney(apsdBudget)
-        );
-
-        homeSetText(
-            "homeBudgetCaption",
-            homePercent(budgetPerformance) +
-            " of Budget Achieved"
-        );
-
-        /*
-         * DONUT
-         */
-        const degrees =
-            Math.min(
-                Math.max(submissionPct,0),
-                100
-            ) * 3.6;
-
-        const donut =
-            document.getElementById(
-                "homeSubmissionDonut"
-            );
-
-        if(donut){
-            donut.style.setProperty("--pct", degrees + "deg");
-        }
-
-        /*
-         * META STRIP (previously never populated — the inline script in
-         * home.html that was meant to fill it never ran, because scripts
-         * inserted with innerHTML are not executed).
-         */
-        homeSetText("homeBusinessDate", homeDisplayDate(homeSalesDate));
-        homeSetText("homeTotalRecord", homeNumber(totalRecord));
-        homeSetText("homeTotalStoresBottom", homeNumber(totalStores));
-        homeSetText("homeApsdBudgetBottom", homeMoney(apsdBudget));
-
-        const updated = document.getElementById("homeUpdatedAt");
-        if(updated){
-            updated.hidden = false;
+            /*
+             * KPI CARDS
+             */
             homeSetText(
-                "homeUpdatedTime",
-                new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})
-            );
-        }
-
-        /*
-         * BUDGET BAR
-         */
-        const budgetBar =
-            document.getElementById(
-                "homeBudgetBar"
+                "homeTotalSales",
+                homeMoney(merchandiseSales)
             );
 
-        if(budgetBar){
-            budgetBar.style.width =
+            homeSetText(
+                "homeApsdSales",
+                homeMoney(apsdSales)
+            );
+
+            homeSetText(
+                "homeTotalCustomer",
+                homeNumber(totalCustomer)
+            );
+
+            homeSetText(
+                "homeApsdCustomer",
+                homeNumber(apsdCustomer)
+            );
+
+            if(!partial){
+
+            /*
+             * WEEK-ON-WEEK COMPARISON — visual/additive only.
+             */
+            homeSetText(
+                "homeWowApsdSales",
+                homeMoney(apsdSales)
+            );
+
+            homeSetText(
+                "homeWowLastApsdSales",
+                homeMoney(previousApsdSales)
+            );
+
+            homeSetText(
+                "homeWowApsdCustomer",
+                homeNumber(apsdCustomer)
+            );
+
+            homeSetText(
+                "homeWowLastApsdCustomer",
+                homeNumber(previousApsdCustomer)
+            );
+
+            homeSetWowChange(
+                "homeWowSalesChange",
+                apsdSales,
+                previousApsdSales
+            );
+
+            homeSetWowChange(
+                "homeWowCustomerChange",
+                apsdCustomer,
+                previousApsdCustomer
+            );
+
+            /*
+             * ADDITIVE WEEKLY APSD COMPARISON
+             * Do not replace/remove the existing Week-on-Week section.
+             */
+            homeSetText(
+                "homeWeeklyApsdSales",
+                homeMoney(weeklyApsd.sales)
+            );
+
+            homeSetText(
+                "homeWeeklyLastApsdSales",
+                homeMoney(lastWeeklyApsd.sales)
+            );
+
+            homeSetText(
+                "homeWeeklyApsdCustomer",
+                homeNumber(weeklyApsd.customer)
+            );
+
+            homeSetText(
+                "homeWeeklyLastApsdCustomer",
+                homeNumber(lastWeeklyApsd.customer)
+            );
+
+            homeSetWeeklyApsdChange(
+                "homeWeeklyApsdSalesChange",
+                weeklyApsd.sales,
+                lastWeeklyApsd.sales
+            );
+
+            homeSetWeeklyApsdChange(
+                "homeWeeklyApsdCustomerChange",
+                weeklyApsd.customer,
+                lastWeeklyApsd.customer
+            );
+
+            homeSetWeeklyApsdPeriod(
+                "homeWeeklyApsdThisPeriod",
+                currentWeekDates[0],
+                currentWeekDates[6]
+            );
+
+            homeSetWeeklyApsdPeriod(
+                "homeWeeklyApsdLastPeriod",
+                lastWeekDates[0],
+                lastWeekDates[6]
+            );
+
+            }
+
+            homeSetText(
+                "homeSalesLabel",
+                homeDisplayDate(homeSalesDate)
+            );
+
+            /*
+             * STORE SUBMISSION
+             */
+            homeSetText(
+                "homeSubmittedStores",
+                homeNumber(submittedStores)
+            );
+
+            homeSetText(
+                "homeTotalStores",
+                homeNumber(totalStores)
+            );
+
+            homeSetText(
+                "homeSubmittedLabel",
+                homeNumber(submittedStores) + " SUBMITTED"
+            );
+
+            homeSetText(
+                "homePendingStores",
+                homeNumber(pendingStores) + " PENDING"
+            );
+
+            homeSetText(
+                "homeSubmissionPct",
+                Math.round(submissionPct) + "%"
+            );
+
+            /*
+             * APSD BUDGET PERFORMANCE
+             *
+             * IMPORTANT:
+             * The HTML uses separate IDs for Merchandise Sales
+             * and Budget. Do not write into a removed/old
+             * "homeBudgetValues" element.
+             */
+            homeSetText(
+                "homeBudgetPct",
+                homePercent(budgetPerformance)
+            );
+
+            homeSetText(
+                "homeApsdBudgetActual",
+                homeMoney(apsdSales)
+            );
+
+            homeSetText(
+                "homeApsdBudgetTarget",
+                homeMoney(apsdBudget)
+            );
+
+            homeSetText(
+                "homeBudgetCaption",
+                homePercent(budgetPerformance) +
+                " of Budget Achieved"
+            );
+
+            /*
+             * DONUT
+             */
+            const degrees =
                 Math.min(
-                    Math.max(
-                        budgetPerformance,
-                        0
-                    ),
+                    Math.max(submissionPct,0),
                     100
-                ) + "%";
+                ) * 3.6;
 
-            budgetBar.classList.toggle("is-achieved", budgetPerformance >= 100);
+            const donut =
+                document.getElementById(
+                    "homeSubmissionDonut"
+                );
+
+            if(donut){
+                donut.style.setProperty("--pct", degrees + "deg");
+            }
+
+            /*
+             * META STRIP (previously never populated — the inline script in
+             * home.html that was meant to fill it never ran, because scripts
+             * inserted with innerHTML are not executed).
+             */
+            homeSetText("homeBusinessDate", homeDisplayDate(homeSalesDate));
+            homeSetText("homeTotalRecord", homeNumber(totalRecord));
+            homeSetText("homeTotalStoresBottom", homeNumber(totalStores));
+            homeSetText("homeApsdBudgetBottom", homeMoney(apsdBudget));
+
+            const updated = document.getElementById("homeUpdatedAt");
+            if(updated){
+                updated.hidden = false;
+                homeSetText(
+                    "homeUpdatedTime",
+                    new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})
+                );
+            }
+
+            /*
+             * BUDGET BAR
+             */
+            const budgetBar =
+                document.getElementById(
+                    "homeBudgetBar"
+                );
+
+            if(budgetBar){
+                budgetBar.style.width =
+                    Math.min(
+                        Math.max(
+                            budgetPerformance,
+                            0
+                        ),
+                        100
+                    ) + "%";
+
+                budgetBar.classList.toggle("is-achieved", budgetPerformance >= 100);
+            }
+
+        };
+
+        /* First paint: KPI cards, submission and budget. */
+        render([], [], null, true);
+
+        /* MTD runs alongside the week comparison instead of after it. */
+        const mtdPromise = homeLoadMtdStorePerformance(homeSalesDate, username, role);
+
+        const [previousListResponse,currentWeekResponses,lastWeekResponses] =
+            await Promise.all([previousListPromise,currentWeekPromise,lastWeekPromise]);
+
+        if(loadToken !== homeLoadToken){
+            return true;
         }
+
+        render(currentWeekResponses, lastWeekResponses, previousListResponse, false);
 
         // ADDITIVE ONLY: MTD store performance list.
-        await homeLoadMtdStorePerformance(
-            homeSalesDate,
-            username,
-            role
-        );
+        await mtdPromise;
 
         return true;
 

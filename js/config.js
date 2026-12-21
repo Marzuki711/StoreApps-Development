@@ -1,7 +1,7 @@
 /*
  * Store Apps
  * config.js
- * Version : 2.2.0 (GitHub Pages)
+ * Version : 2.3.0 (GitHub Pages)
  */
 
 const CONFIG = {
@@ -27,7 +27,7 @@ const CONFIG = {
 
     APP_NAME: "Store Apps",
 
-    VERSION: "2.2.0",
+    VERSION: "2.3.0",
 
     DEBUG: false
 

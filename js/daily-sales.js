@@ -44,7 +44,22 @@ let dsSaveInFlight = false;
  *    response.duplicateCount.
  */
 const DS_CACHE_TTL_MS = 2 * 60 * 1000;
-const DS_MAX_CONCURRENT = 6;
+const DS_MAX_CONCURRENT = 8;
+
+/*
+ * Saved copy on this device (v2.3)
+ * --------------------------------
+ * Read results are also kept in localStorage per user. When the app opens
+ * again (refresh, next login) the saved copy is shown at once and a fresh
+ * copy is fetched in the background; if it differs, a
+ * "storeapps:ds-updated" event lets the visible page re-render.
+ * The saved copy is removed on logout and after any save.
+ */
+const DS_STORE_PREFIX = "storeAppsDsCache:";
+const DS_STORE_MAX_ENTRIES = 90;
+const DS_STORE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const dsRevalidated = new Set();
+let dsUpdatedTimer = null;
 const DS_TIMEOUT_MS = 25000;
 const DS_WRITE_TIMEOUT_MS = 90000;
 
@@ -54,6 +69,73 @@ const dsApiQueue = [];
 
 function dsClearApiCache() {
     dsApiCache.clear();
+    dsRevalidated.clear();
+    dsStoreClearAll(true);
+}
+
+function dsStoreUser() {
+    try {
+        const u = JSON.parse(sessionStorage.getItem("currentUser") || "null");
+        return u && u.username ? String(u.username).toLowerCase() : "";
+    } catch (_) {
+        return "";
+    }
+}
+
+function dsStoreRead() {
+    const user = dsStoreUser();
+    if (!user) return null;
+    try {
+        return JSON.parse(localStorage.getItem(DS_STORE_PREFIX + user) || "{}");
+    } catch (_) {
+        return {};
+    }
+}
+
+function dsStoreGet(key) {
+    const all = dsStoreRead();
+    const hit = all && all[key];
+    if (!hit || Date.now() - hit.t > DS_STORE_MAX_AGE_MS) return null;
+    return hit;
+}
+
+function dsStorePut(key, result) {
+    const user = dsStoreUser();
+    if (!user) return;
+    try {
+        const all = dsStoreRead() || {};
+        all[key] = { t: Date.now(), r: result };
+        const keys = Object.keys(all);
+        if (keys.length > DS_STORE_MAX_ENTRIES) {
+            keys.sort((a, b) => all[a].t - all[b].t)
+                .slice(0, keys.length - DS_STORE_MAX_ENTRIES)
+                .forEach(k => delete all[k]);
+        }
+        localStorage.setItem(DS_STORE_PREFIX + user, JSON.stringify(all));
+    } catch (_) {
+        /* Storage full or blocked: the app still works without it. */
+    }
+}
+
+/* keepStores: after a save the store list is still valid. */
+function dsStoreClearAll(keepStores) {
+    try {
+        Object.keys(localStorage)
+            .filter(k => k.indexOf(DS_STORE_PREFIX) === 0)
+            .forEach(k => {
+                if (!keepStores) { localStorage.removeItem(k); return; }
+                const all = JSON.parse(localStorage.getItem(k) || "{}");
+                Object.keys(all).forEach(key => { if (key.indexOf("getDailySalesStores|") !== 0) delete all[key]; });
+                localStorage.setItem(k, JSON.stringify(all));
+            });
+    } catch (_) { /* ignore */ }
+}
+
+function dsAnnounceUpdate() {
+    clearTimeout(dsUpdatedTimer);
+    dsUpdatedTimer = setTimeout(() => {
+        window.dispatchEvent(new CustomEvent("storeapps:ds-updated"));
+    }, 400);
 }
 
 function dsKeyDate(value) {
@@ -98,7 +180,7 @@ async function dsFindExisting(storeNo, businessDate) {
     return { ok: true, row: row || null };
 }
 
-function dsRunLimited(task) {
+function dsRunLimited(task, priority) {
     return new Promise((resolve, reject) => {
         const run = () => {
             dsApiActive++;
@@ -110,6 +192,8 @@ function dsRunLimited(task) {
         };
         if (dsApiActive < DS_MAX_CONCURRENT) {
             run();
+        } else if (priority) {
+            dsApiQueue.unshift(run);
         } else {
             dsApiQueue.push(run);
         }
@@ -204,17 +288,42 @@ async function callDailySalesAPI(action, data = {}, options = {}) {
         return cached.promise;
     }
 
-    const promise = dsRunLimited(() => dsFetchDailySales(url, action, data));
-    dsApiCache.set(key, { time: Date.now(), promise: promise });
+    const fetchFresh = (priority, background) => {
+        const promise = dsRunLimited(() => dsFetchDailySales(url, action, data), priority);
+        if (!background) dsApiCache.set(key, { time: Date.now(), promise: promise });
 
-    /* Never cache failures. */
-    promise.then(result => {
-        if (!result || !result.status) {
-            if (dsApiCache.get(key)?.promise === promise) dsApiCache.delete(key);
+        /* Never cache failures. */
+        promise.then(result => {
+            if (!result || !result.status) {
+                if (dsApiCache.get(key)?.promise === promise) dsApiCache.delete(key);
+                return;
+            }
+            if (background) dsApiCache.set(key, { time: Date.now(), promise: promise });
+            const before = dsStoreGet(key);
+            dsStorePut(key, result);
+            if (before && JSON.stringify(before.r) !== JSON.stringify(result)) {
+                dsAnnounceUpdate();
+            }
+        });
+
+        return promise;
+    };
+
+    /* Saved copy on this device: show it now, refresh it in the background. */
+    if (!options.fresh) {
+        const saved = dsStoreGet(key);
+        if (saved && saved.r && saved.r.status) {
+            const quick = Promise.resolve(saved.r);
+            dsApiCache.set(key, { time: Date.now(), promise: quick });
+            if (!dsRevalidated.has(key)) {
+                dsRevalidated.add(key);
+                fetchFresh(false, true);
+            }
+            return quick;
         }
-    });
+    }
 
-    return promise;
+    return fetchFresh(!!options.priority);
 }
 
 
@@ -3114,3 +3223,31 @@ document.addEventListener(
         dsSetFormLabels();
     }
 );
+
+
+/* ==========================================
+   REFRESH THE VISIBLE PAGE WHEN NEWER DATA ARRIVES (v2.3)
+   The first paint may come from the copy saved on this device; when the
+   background refresh brings different figures, redraw what is on screen.
+========================================== */
+window.addEventListener("storeapps:ds-updated", function () {
+
+    const view = typeof appCurrentView !== "undefined" ? appCurrentView : "";
+
+    if (view === "home" && typeof loadHomeSalesDashboard === "function") {
+        loadHomeSalesDashboard(typeof homeSalesDate !== "undefined" ? homeSalesDate : "");
+        return;
+    }
+
+    if (view === "management" && typeof loadManagementSalesDashboard === "function") {
+        loadManagementSalesDashboard(typeof mgmtSalesDate !== "undefined" ? mgmtSalesDate : "");
+        return;
+    }
+
+    if (view === "daily-sales") {
+        /* Never redraw under an open form: it would reset the store list. */
+        const form = document.getElementById("dailySalesFormWrapper");
+        const formOpen = form && form.style.display !== "none";
+        if (!formOpen) dsLoad(dsSelectedDate);
+    }
+});

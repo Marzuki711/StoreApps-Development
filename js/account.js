@@ -36,6 +36,7 @@ function logout(){
         currentUser = null;
 
         if(typeof dsClearApiCache === "function") dsClearApiCache();
+        if(typeof dsStoreClearAll === "function") dsStoreClearAll(false);
 
         window.location.reload();
     });

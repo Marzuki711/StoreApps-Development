@@ -1,11 +1,12 @@
 /*
  * Store Apps — Service Worker v2.0
  *
- * Network-first for the app shell so users always get the latest
- * deployment, with a cached copy as an offline fallback.
+ * index.html: network-first so users always get the latest deployment,
+ * with a cached copy as an offline fallback. Versioned files (?v=…) are
+ * cache-first because their URL changes with every release.
  * API calls to Google Apps Script are never cached here.
  */
-const CACHE_NAME = "store-apps-v2.2.0";
+const CACHE_NAME = "store-apps-v2.3.0";
 
 const SHELL = [
     "./",
@@ -40,6 +41,24 @@ self.addEventListener("fetch", event => {
 
     /* Only same-origin GET requests (never the Apps Script API). */
     if (req.method !== "GET" || url.origin !== self.location.origin) return;
+
+    /*
+     * Versioned files (?v=…): cache-first. Their URL changes with every
+     * release, so a cached copy is never out of date and the app opens
+     * without waiting for the network.
+     */
+    if (url.searchParams.has("v")) {
+        event.respondWith(
+            caches.match(req).then(hit => hit || fetch(req).then(res => {
+                if (res && res.ok) {
+                    const copy = res.clone();
+                    caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
+                }
+                return res;
+            }))
+        );
+        return;
+    }
 
     event.respondWith(
         fetch(req)
