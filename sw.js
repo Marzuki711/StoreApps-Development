@@ -6,7 +6,7 @@
  * cache-first because their URL changes with every release.
  * API calls to Google Apps Script are never cached here.
  */
-const CACHE_NAME = "store-apps-v2.4.0";
+const CACHE_NAME = "store-apps-v2.5.0";
 
 const SHELL = [
     "./",

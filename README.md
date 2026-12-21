@@ -2,6 +2,10 @@
 
 Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, Management dashboard and User Management. Static front end (GitHub Pages / any static host) talking to two Google Apps Script Web Apps.
 
+## Version 2.5.0 — pending stores list
+
+On Home, **"N PENDING"** in Store Submission is now a button (with "View" when there are pending stores). It opens a list of the stores that are open on the selected date but have no Daily Sales record: Store No, Store Name and Person In Charge. **Share list** sends the list through the phone's share sheet (WhatsApp etc.), or copies it on a computer. The pending count is the number of stores in that list.
+
 ## Version 2.4.0 — store Opening Date
 
 A store now only appears from its **Opening Date** (Area / store list). Before that date:

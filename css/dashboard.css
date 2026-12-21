@@ -263,3 +263,27 @@
     .date-field input[type="text"]{ width:100%; }
     .panel{ padding:16px; }
 }
+
+/* Pending stores: clickable legend + list popup */
+.legend-button{
+    border:0; background:none; padding:4px 8px; margin:-4px -8px;
+    border-radius:8px; font:inherit; cursor:default; text-align:left;
+}
+.legend-button.has-pending{ cursor:pointer; }
+.legend-button.has-pending:hover{ background:var(--surface-2,#F1F5F9); color:var(--ink); }
+.legend-button.has-pending i:first-child{ background:#F59E0B; }
+.legend-button:focus-visible{ outline:none; box-shadow:0 0 0 3px var(--ring,rgba(59,130,246,.35)); }
+.legend-more{ display:none; align-items:center; gap:4px; margin-left:4px; color:var(--brand); font-size:11px; font-weight:700; }
+.legend-item .legend-more i{ width:auto; height:auto; border-radius:0; background:none !important; font-size:9px; }
+.legend-button.has-pending .legend-more{ display:inline-flex; }
+
+.pending-popup .swal2-title{ font-size:20px; }
+.pending-date{ margin:0 0 12px; color:var(--muted,#64748B); font-size:13px; font-weight:600; }
+.pending-table-wrap{ max-height:52vh; overflow:auto; border:1px solid var(--line,#E2E8F0); border-radius:12px; }
+.pending-table{ width:100%; border-collapse:collapse; font-size:13.5px; text-align:left; }
+.pending-table th{ position:sticky; top:0; background:var(--surface-2,#F8FAFC); color:var(--muted,#64748B); font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; padding:10px 12px; }
+.pending-table td{ padding:10px 12px; border-top:1px solid var(--line,#E2E8F0); color:var(--ink,#0F172A); }
+.pending-table .pending-no{ color:var(--muted,#64748B); width:36px; }
+@media (max-width:560px){
+    .pending-table th:nth-child(4), .pending-table td:nth-child(4){ display:none; }
+}
