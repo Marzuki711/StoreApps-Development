@@ -431,7 +431,8 @@ function homeResetDashboard(){
         homeTotalRecord:"0",
         homeBusinessDate:"—",
         homeTotalStoresBottom:"0",
-        homeApsdBudgetBottom:"0.00"
+        homeApsdBudgetBottom:"0.00",
+        homeMonthBudgetBottom:"0.00"
     };
 
     Object.keys(values).forEach(id=>{
@@ -667,6 +668,29 @@ function homeDrawMtdTable(){
             ${renderVariancePct(avgVariance,avgApsdBudget)}
             <td>${avgStatus}</td>
         </tr>`;
+}
+
+/*
+ * Whole-month budget for all stores (same as Management "Total Budget"):
+ * daily store budget × calendar days in the month, counted from the
+ * Opening Date for a store that opens during the month.
+ */
+function homeMonthlyBudget(stores, dateISO){
+    const m = String(dateISO || "").match(/^(\d{4})-(\d{2})/);
+    if(!m || !Array.isArray(stores)) return 0;
+    const y = Number(m[1]), mo = Number(m[2]);
+    const days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+    const first = `${m[1]}-${m[2]}-01`;
+    const last = `${m[1]}-${m[2]}-${String(days).padStart(2, "0")}`;
+
+    return stores.reduce((sum, store) => {
+        const budget = Number(String(store?.budgetSales ?? "").replace(/,/g, "")) || 0;
+        if(!budget) return sum;
+        const opening = typeof storeOpeningISO === "function" ? storeOpeningISO(store) : "";
+        if(opening && opening > last) return sum;
+        const startDay = opening && opening > first ? Number(opening.slice(8, 10)) : 1;
+        return sum + budget * (days - startDay + 1);
+    }, 0);
 }
 
 async function homeLoadMtdStorePerformance(selectedDate, username, role){
@@ -1207,6 +1231,7 @@ async function loadHomeSalesDashboard(dateOverride=""){
             homeSetText("homeTotalRecord", homeNumber(totalRecord));
             homeSetText("homeTotalStoresBottom", homeNumber(totalStores));
             homeSetText("homeApsdBudgetBottom", homeMoney(apsdBudget));
+            homeSetText("homeMonthBudgetBottom", homeMoney(homeMonthlyBudget(openStores, homeSalesDate)));
 
             const updated = document.getElementById("homeUpdatedAt");
             if(updated){

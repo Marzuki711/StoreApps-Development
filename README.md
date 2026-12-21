@@ -2,6 +2,11 @@
 
 Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, Management dashboard and User Management. Static front end (GitHub Pages / any static host) talking to two Google Apps Script Web Apps.
 
+## Version 3.1.0 — monthly budget on the Dashboard
+
+- Dashboard info strip: **Monthly budget** next to APSD budget — total budget for the whole month for all stores.
+- Same figure as Management "Total Budget": daily store budget × days in the month; a store opening during the month is counted from its Opening Date.
+
 ## Version 3.0.0 — new look (Roboto, green)
 
 - Whole app: **Roboto** font and a **green** accent (buttons, active menu, logo, focus, donuts) in place of red.
