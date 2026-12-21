@@ -4,6 +4,10 @@
  *************************************************/
 
 const API_TIMEOUT_MS = 20000;
+/* Saves get longer: Apps Script often finishes after a short timeout, and a
+   retry then created the same claim twice. */
+const API_WRITE_TIMEOUT_MS = 90000;
+const API_WRITE_ACTIONS = ["saveData", "saveUser"];
 
 /*
  * Parse an Apps Script response. When the Web App is not deployed for
@@ -30,7 +34,7 @@ async function callAPI(action, data = {}) {
     }
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+    const timeout = setTimeout(() => controller.abort(), API_WRITE_ACTIONS.includes(action) ? API_WRITE_TIMEOUT_MS : API_TIMEOUT_MS);
 
     try {
 
@@ -53,10 +57,10 @@ async function callAPI(action, data = {}) {
     } catch (err) {
 
         if (err.name === "AbortError") {
-            return { status:false, message:"The server took too long to respond. Please try again." };
+            return { status:false, transport:true, timeout:true, message:"The server took too long to respond. Please try again." };
         }
 
-        return { status:false, message: err.message || "Unable to connect to server." };
+        return { status:false, transport:true, message: err.message || "Unable to connect to server." };
 
     } finally {
 

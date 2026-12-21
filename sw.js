@@ -5,7 +5,7 @@
  * deployment, with a cached copy as an offline fallback.
  * API calls to Google Apps Script are never cached here.
  */
-const CACHE_NAME = "store-apps-v2.1.0";
+const CACHE_NAME = "store-apps-v2.2.0";
 
 const SHELL = [
     "./",

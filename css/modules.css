@@ -283,3 +283,13 @@
     .um-toolbar{ flex-direction:row !important; align-items:center !important; }
     .um-search{ flex:1; }
 }
+
+/* Daily Sales — duplicate rows notice */
+.ds-duplicate-notice{
+    display:flex; align-items:flex-start; gap:10px;
+    margin:0 0 14px; padding:10px 14px;
+    border:1px solid #FDE68A; border-radius:12px;
+    background:#FFFBEB; color:#92400E;
+    font-size:13px; font-weight:600; line-height:1.45;
+}
+.ds-duplicate-notice i{ margin-top:2px; color:#D97706; }

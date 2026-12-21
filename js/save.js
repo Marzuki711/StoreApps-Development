@@ -9,9 +9,75 @@
  *   server returned no message.
  * - Offline saves are blocked with a clear message instead of a timeout.
  * The payload sent to the backend is unchanged.
+ *
+ * v2.2 duplicate protection
+ * - Every claim sent from this device is remembered (employee type + ID +
+ *   actual date) for OT_HISTORY_DAYS. Sending the same claim again asks
+ *   for confirmation first.
+ * - A timeout / lost connection no longer says "try again": the claim may
+ *   already be saved, so the user is told to check first, and a retry is
+ *   confirmed like any other repeat.
  *************************************************/
 
 let otSaveInFlight = false;
+
+const OT_HISTORY_KEY = "storeAppsOtSubmitted";
+const OT_HISTORY_DAYS = 62;
+
+function otClaimKey(data){
+    return [data.employeeType, String(data.employeeId || "").toUpperCase(), data.actualDate].join("|");
+}
+
+function otReadHistory(){
+    try{
+        const raw = JSON.parse(localStorage.getItem(OT_HISTORY_KEY) || "{}");
+        const cutoff = Date.now() - OT_HISTORY_DAYS * 86400000;
+        Object.keys(raw).forEach(k => { if(!raw[k] || raw[k].at < cutoff) delete raw[k]; });
+        return raw;
+    }catch(_){
+        return {};
+    }
+}
+
+function otRemember(data, state){
+    try{
+        const history = otReadHistory();
+        history[otClaimKey(data)] = { at: Date.now(), state, firstIn: data.firstIn, lastOut: data.lastOut };
+        localStorage.setItem(OT_HISTORY_KEY, JSON.stringify(history));
+    }catch(_){ /* storage full / private mode: guard is best-effort */ }
+}
+
+function otDisplayDate(iso){
+    const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso || "");
+}
+
+async function otConfirmRepeat(data, previous){
+    const who = `${data.employeeName || "This employee"} (${data.employeeId})`;
+    const when = new Date(previous.at).toLocaleString("en-GB", { day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit" });
+    const what = previous.state === "uncertain"
+        ? `A claim for ${who} on ${otDisplayDate(data.actualDate)} was sent at ${when}, but the server did not confirm it. It may already be saved.`
+        : `A claim for ${who} on ${otDisplayDate(data.actualDate)} was already saved from this device at ${when}.`;
+
+    if(typeof Swal === "undefined"){
+        return window.confirm(what + "\n\nSubmit another claim anyway?");
+    }
+
+    const result = await Swal.fire({
+        icon: "warning",
+        title: "Possible duplicate claim",
+        text: what + " Submit another claim anyway?",
+        showCancelButton: true,
+        reverseButtons: true,
+        focusCancel: true,
+        confirmButtonText: "Submit anyway",
+        cancelButtonText: "Cancel",
+        confirmButtonColor: "#C1121F",
+        cancelButtonColor: "#64748B"
+    });
+
+    return !!result.isConfirmed;
+}
 
 function otVal(id){
     const el = document.getElementById(id);
@@ -33,6 +99,16 @@ async function submitOTClaim(formId, buttonId, data){
     if(!checkInternet()) return;
 
     otSaveInFlight = true;
+
+    const previous = otReadHistory()[otClaimKey(data)];
+
+    if(previous){
+        const proceed = await otConfirmRepeat(data, previous);
+        if(!proceed){
+            otSaveInFlight = false;
+            return;
+        }
+    }
 
     const btn = document.getElementById(buttonId);
     const label = btn ? btn.innerHTML : "";
@@ -60,10 +136,15 @@ async function submitOTClaim(formId, buttonId, data){
     }
 
     if(result && result.status){
+        otRemember(data, "saved");
         showSuccess(result.message || "Claim saved successfully.");
         resetForm(formId);
         const prefix = formId === "fullTimerForm" ? "ft" : formId === "partTimerForm" ? "pt" : "fw";
         if(typeof updateReportNoState === "function") updateReportNoState(prefix);
+    }else if(result && result.transport){
+        /* The request may have reached the server: never invite a blind retry. */
+        otRemember(data, "uncertain");
+        showWarning("The server did not confirm this claim in time. It may already be saved, so please check the claim records before submitting it again.");
     }else{
         showError(result?.message || "Save failed. Please try again.");
     }

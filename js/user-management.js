@@ -6,6 +6,7 @@
 
 let umUsers = [];
 let umPermissionHeaders = [];
+let umSaveInFlight = false;
 
 function umGetCurrentUser(){
     if(typeof getCurrentUser === "function"){
@@ -188,6 +189,21 @@ async function umSaveUser(e){
         return false;
     }
 
+    if(data.mode === "add"){
+        const same = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+        if(umUsers.some(u => same(u.username, data.username))){
+            showError(`Username "${data.username}" already exists.`);
+            return false;
+        }
+        if(umUsers.some(u => same(u.employeeId, data.employeeId))){
+            showError(`Employee ID ${data.employeeId} already has a user account.`);
+            return false;
+        }
+    }
+
+    if(umSaveInFlight) return false;
+    umSaveInFlight = true;
+
     const btn = document.getElementById("umSaveUser");
     if(btn){
         btn.disabled = true;
@@ -200,6 +216,8 @@ async function umSaveUser(e){
         result = await callAPI("saveUser", { adminUsername: user.username || "", user: data });
     }catch(err){
         result = {status:false, message: err?.message || "Unable to connect to server."};
+    }finally{
+        umSaveInFlight = false;
     }
 
     if(btn){
@@ -210,6 +228,18 @@ async function umSaveUser(e){
     if(!result || !result.status){
         showError(result?.message || "Unable to save user.");
         return false;
+    }
+
+    /* The form stays open: switch it to edit mode so saving again updates
+       this user instead of adding the same user a second time. */
+    if(data.mode === "add"){
+        document.getElementById("umMode").value = "edit";
+        document.getElementById("umModalTitle").textContent = "Edit User";
+        document.getElementById("umUsername").readOnly = true;
+        document.getElementById("umEmployeeId").readOnly = true;
+        document.getElementById("umPassword").value = "";
+        const hint = document.getElementById("umPasswordHint");
+        if(hint) hint.textContent = "Leave blank to keep the existing password.";
     }
 
     // IMPORTANT: Do not auto-close the edit form. User can close with X/Cancel.
