@@ -505,3 +505,16 @@ select.sa-filter-ctl{ padding-right:34px; cursor:pointer; }
 .otl-empty{ margin:0; padding:8px 20px 24px; color:var(--muted); font-size:14px; }
 .ot-module .otl-panel{ padding:0; }
 .ot-module .sa-tabs{ flex-wrap:nowrap; gap:0 22px; }
+
+/* ===== Date inputs shown as dd/mm/yyyy (js/date-dmy.js) ===== */
+.dmy-wrap{ position:relative; display:block; }
+.dmy-wrap > .dmy-input{ width:100%; cursor:pointer; }
+.dmy-wrap > .dmy-input::-webkit-datetime-edit{ opacity:0; }
+@supports (-moz-appearance:none){ .dmy-wrap > .dmy-input{ color:transparent; } }
+.dmy-text{
+    position:absolute; top:50%; transform:translateY(-50%);
+    pointer-events:none; font:inherit; font-size:14px; font-weight:600;
+    color:var(--text, #0F172A); font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+.dmy-text.is-empty{ color:var(--text-3, #94A3B8); font-weight:500; }
+.dmy-wrap > .dmy-input:disabled + .dmy-text{ opacity:.55; }

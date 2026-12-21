@@ -7,6 +7,7 @@ Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, M
 - `docs/apps-script/getOtClaims.gs` now reads the Full Timer / Part Timer / Foreign Worker sheets by the exact column layout `saveData` writes (no header guessing), with the exact `doPost` case to add.
 - Part Timer list shows **After 8 Hrs** in place of Approved OT; Foreign Worker shows Position.
 - `docs/apps-script/CLEANUP.md`: which Apps Script files can be removed.
+- Every date box (OT list Date from/to, Actual Date in the OT forms) now shows **dd/mm/yyyy**, whatever the computer's language setting (`js/date-dmy.js`). The calendar picker and the saved value are unchanged.
 
 ## Version 3.2.0 — Manual OT Claim list
 
