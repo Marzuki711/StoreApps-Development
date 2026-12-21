@@ -36,6 +36,8 @@ function showLogin(){
     document.title = "Sign in · Store Apps";
 
     setTimeout(() => document.getElementById("loginUsername")?.focus(), 50);
+
+    if(typeof warmUpServers === "function") warmUpServers();
 }
 
 /*

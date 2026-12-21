@@ -73,6 +73,9 @@ async function loginSystem(){
 
     setLoginButtonLoading(true);
 
+    /* Wake the Daily Sales server while the login is checked. */
+    if(typeof warmUpServers === "function") warmUpServers();
+
     const result = await callAPI("login",{ username, password });
 
     if(!result || !result.status){

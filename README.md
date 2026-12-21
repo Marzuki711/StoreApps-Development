@@ -2,6 +2,28 @@
 
 Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, Management dashboard and User Management. Static front end (GitHub Pages / any static host) talking to two Google Apps Script Web Apps.
 
+## Version 2.3.0 — faster login and data
+
+Measured with every Apps Script call taking 1.5 s:
+
+| | Before | After |
+|---|---|---|
+| Login → KPI figures shown | 6.1 s | 3.1 s |
+| Login → week comparison | 6.1 s | 4.6 s |
+| Login → MTD table | 7.6 s | 6.1 s |
+| Refresh / reopen → KPI figures shown | 4.6 s | 0.1 s |
+
+What changed:
+
+- **KPI cards first.** The store list and the selected date are requested first, with priority, and the KPI cards, submission and budget panels are shown as soon as they arrive. Week comparison and MTD fill in after; MTD now loads alongside the week comparison instead of after it.
+- **Saved copy on this device.** Daily Sales results are kept in localStorage per user. On refresh or reopening the app the saved figures appear at once, then a fresh copy is fetched in the background and the page redraws if anything changed. The saved copy is removed on logout and after any save.
+- **Server warm-up.** While the login screen is open (and again when Sign in is pressed) each Apps Script Web App gets a tiny `ping` request so it is not cold-starting when the real requests arrive. The backend can ignore the unknown `ping` action.
+- **Up to 8 Daily Sales requests at once** (was 6).
+- **Faster app start.** Components are loaded with `?v=VERSION` and every versioned file is served from the service-worker cache. **Bump `CONFIG.VERSION` and the `?v=` numbers in index.html on every release**, or users keep the previous files.
+- Preconnect to the Apps Script hosts.
+
+Further speed needs the backend: one `getDailySalesRange` action (start date → end date) would replace the ~30 single-day calls the dashboards make.
+
 ## Version 2.2.0 — duplicate data protection
 
 Why the same data could be saved more than once, and what changed:
