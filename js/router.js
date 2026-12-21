@@ -126,6 +126,8 @@ function openManualOT(){
     if(employeeType && !employeeType.value){
         setEmployeeType("Full Timer");
     }
+
+    if(typeof otListOpen === "function") otListOpen();
 }
 
 function openManagement(){
@@ -168,6 +170,8 @@ function setEmployeeType(type){
     if(typeof showForm === "function"){
         showForm(type);
     }
+
+    if(typeof otListTypeChanged === "function") otListTypeChanged();
 }
 
 /* ==========================================
