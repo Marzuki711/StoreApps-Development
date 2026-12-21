@@ -13,6 +13,7 @@ let dsRows = [];
 let dsSubmissionMasterStores = [];
 let dsEditId = "";
 let dsSelectedDate = "";
+let dsSaveInFlight = false;
 
 
 /* ==========================================
@@ -31,10 +32,21 @@ let dsSelectedDate = "";
  *    in-flight requests are shared.
  *  - At most DS_MAX_CONCURRENT requests run at the same time.
  *  - Any write action (e.g. saveDailySales) clears the cache.
+ *
+ * Duplicate protection (v2.2)
+ * ---------------------------
+ *  - Writes get a longer timeout. Apps Script often finishes the save
+ *    AFTER a short client timeout, and the user then pressed Save again,
+ *    creating the same record twice.
+ *  - getDailySalesList responses are de-duplicated per Store No + Business
+ *    Date (the last row wins), so existing duplicates in the sheet no
+ *    longer double-count totals. The number hidden is returned as
+ *    response.duplicateCount.
  */
 const DS_CACHE_TTL_MS = 2 * 60 * 1000;
 const DS_MAX_CONCURRENT = 6;
 const DS_TIMEOUT_MS = 25000;
+const DS_WRITE_TIMEOUT_MS = 90000;
 
 const dsApiCache = new Map();
 let dsApiActive = 0;
@@ -42,6 +54,48 @@ const dsApiQueue = [];
 
 function dsClearApiCache() {
     dsApiCache.clear();
+}
+
+function dsKeyDate(value) {
+    const text = String(value || "").trim();
+    const dmy = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
+    const iso = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return iso ? `${iso[1]}-${iso[2]}-${iso[3]}` : text;
+}
+
+function dsStoreKey(value) {
+    return String(value ?? "").trim().toUpperCase();
+}
+
+/* One record per Store No + Business Date; the last occurrence wins. */
+function dsDedupeRows(rows) {
+    const byKey = new Map();
+    (rows || []).forEach(function (row) {
+        const key = dsStoreKey(row && row.storeNo) + "|" + dsKeyDate(row && row.businessDate);
+        byKey.delete(key);
+        byKey.set(key, row);
+    });
+    return [...byKey.values()];
+}
+
+/* Fresh (uncached) lookup of the saved record for a store on a date. */
+async function dsFindExisting(storeNo, businessDate) {
+    const businessDateISO = dsKeyDate(businessDate);
+    const user = dsGetCurrentUser() || {};
+    const response = await callDailySalesAPI(
+        "getDailySalesList",
+        { username: user.username || "", role: user.role || "", date: businessDateISO },
+        { fresh: true }
+    );
+    if (!response || !response.status || !Array.isArray(response.rows)) {
+        return { ok: false, message: response && response.message };
+    }
+    const row = response.rows.find(function (item) {
+        return dsStoreKey(item.storeNo) === dsStoreKey(storeNo) &&
+            dsKeyDate(item.businessDate) === dsKeyDate(businessDateISO);
+    });
+    return { ok: true, row: row || null };
 }
 
 function dsRunLimited(task) {
@@ -62,10 +116,10 @@ function dsRunLimited(task) {
     });
 }
 
-async function dsFetchDailySales(url, action, data) {
+async function dsFetchDailySales(url, action, data, timeoutMs) {
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), DS_TIMEOUT_MS);
+    const timeout = setTimeout(() => controller.abort(), timeoutMs || DS_TIMEOUT_MS);
 
     try {
 
@@ -88,20 +142,31 @@ async function dsFetchDailySales(url, action, data) {
 
         const text = await response.text();
 
+        let parsed;
+
         try {
-            return JSON.parse(text);
+            parsed = JSON.parse(text);
         } catch (_) {
             throw new Error("The Daily Sales server returned an unexpected response.");
         }
 
+        if (action === "getDailySalesList" && parsed && Array.isArray(parsed.rows)) {
+            const unique = dsDedupeRows(parsed.rows);
+            parsed.duplicateCount = parsed.rows.length - unique.length;
+            parsed.rows = unique;
+        }
+
+        return parsed;
+
     } catch (err) {
 
         if (err.name === "AbortError") {
-            return { status: false, message: "Daily Sales server timeout. Please try again." };
+            return { status: false, timeout: true, transport: true, message: "Daily Sales server timeout. Please try again." };
         }
 
         return {
             status: false,
+            transport: true,
             message: err && err.message ? err.message : "Daily Sales API request failed."
         };
 
@@ -129,7 +194,7 @@ async function callDailySalesAPI(action, data = {}, options = {}) {
 
     if (!isRead) {
         dsClearApiCache();
-        return dsRunLimited(() => dsFetchDailySales(url, action, data));
+        return dsRunLimited(() => dsFetchDailySales(url, action, data, DS_WRITE_TIMEOUT_MS));
     }
 
     const key = action + "|" + JSON.stringify(data);
@@ -403,6 +468,8 @@ async function dsLoad(
         dsPopulateStoreSelect();
         dsRenderTable();
 
+        dsShowDuplicateNotice(listResponse.duplicateCount || 0);
+
         // ADDITIVE ONLY: refresh the full Area/master store list for the
         // Store Not Submitted section. This is kept separate from the
         // existing Daily Sales list/store logic so no existing function
@@ -433,6 +500,37 @@ async function dsLoad(
 
         dsSetListLoading(false);
     }
+}
+
+/* Tell admins when the sheet holds duplicate rows that the list hides. */
+function dsShowDuplicateNotice(count) {
+
+    const table = document.getElementById("dsTableBody")?.closest("table");
+    const host = table?.parentElement;
+
+    if (!host) {
+        return;
+    }
+
+    let notice = document.getElementById("dsDuplicateNotice");
+
+    if (!count) {
+        if (notice) notice.remove();
+        return;
+    }
+
+    if (!notice) {
+        notice = document.createElement("div");
+        notice.id = "dsDuplicateNotice";
+        notice.className = "ds-duplicate-notice";
+        notice.setAttribute("role", "status");
+        host.parentElement.insertBefore(notice, host);
+    }
+
+    notice.innerHTML =
+        '<i class="fa-solid fa-triangle-exclamation"></i>' +
+        `<span>${count} duplicate record${count === 1 ? "" : "s"} for this date ` +
+        `${count === 1 ? "was" : "were"} found in the sheet. Only the latest record per store is shown and counted.</span>`;
 }
 
 /* ==========================================
@@ -1631,87 +1729,132 @@ async function dsSave() {
         return;
     }
 
+    if (dsSaveInFlight) {
+        return;
+    }
+
+    dsSaveInFlight = true;
+
     const user =
         dsGetCurrentUser() || {};
-
-    const data = {
-
-        mode:
-            dsEditId
-                ? "edit"
-                : "add",
-
-        dsId:
-            dsEditId,
-
-        dailySalesNo:
-            dsGet("dsDailySalesNo") ===
-            "Auto Generate"
-                ? ""
-                : dsGet(
-                    "dsDailySalesNo"
-                ),
-
-        storeNo:
-            storeNo,
-
-        businessDate:
-            businessDate,
-
-        totalSales:
-            dsNum("dsTotalSales"),
-
-        totalMerchandiseSales:
-            dsNum(
-                "dsTotalMerchandiseSales"
-            ),
-
-        services:
-            dsNum("dsServices"),
-
-        food:
-            dsNum("dsFood"),
-
-        beverage:
-            dsNum("dsBeverage"),
-
-        generalMerchandise:
-            dsNum(
-                "dsGeneralMerchandise"
-            ),
-
-        tobacco:
-            dsNum("dsTobacco"),
-
-        supply:
-            dsNum("dsSupply"),
-
-        foodService:
-            dsNum("dsFoodService"),
-
-        alcoholic:
-            dsNum("dsAlcoholic"),
-
-        totalCustomer:
-            dsNum("dsTotalCustomer")
-    };
 
     const button =
         document.getElementById(
             "dsSaveButton"
         );
 
-    if (button) {
+    const setButton = function (html) {
+        if (button) {
+            button.disabled = true;
+            button.innerHTML = html;
+        }
+    };
 
-        button.disabled = true;
-
-        button.innerHTML =
-            '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
-    }
+    setButton('<i class="fa-solid fa-spinner fa-spin"></i> Checking...');
 
     try {
 
-        const response =
+        /*
+         * DUPLICATE GUARD
+         * One Daily Sales record per Store No + Business Date. Always ask
+         * the server (uncached) before saving: another user or device may
+         * have submitted this store since the list was loaded.
+         */
+        const existing =
+            await dsFindExisting(storeNo, businessDate);
+
+        if (!existing.ok) {
+
+            dsShowError(
+                "Unable to check for an existing record. Please try again." +
+                (existing.message ? " (" + existing.message + ")" : "")
+            );
+
+            return;
+        }
+
+        if (
+            existing.row &&
+            String(existing.row.dsId) !== String(dsEditId || "")
+        ) {
+
+            const proceed =
+                await dsConfirmReplaceExisting(existing.row);
+
+            if (!proceed) {
+                return;
+            }
+
+            /* Update the existing record instead of adding a second one. */
+            dsEditId = existing.row.dsId;
+            dsSet("dsDailySalesNo", existing.row.dailySalesNo || "");
+        }
+
+        const data = {
+
+            mode:
+                dsEditId
+                    ? "edit"
+                    : "add",
+
+            dsId:
+                dsEditId,
+
+            dailySalesNo:
+                dsGet("dsDailySalesNo") ===
+                "Auto Generate"
+                    ? ""
+                    : dsGet(
+                        "dsDailySalesNo"
+                    ),
+
+            storeNo:
+                storeNo,
+
+            businessDate:
+                businessDate,
+
+            totalSales:
+                dsNum("dsTotalSales"),
+
+            totalMerchandiseSales:
+                dsNum(
+                    "dsTotalMerchandiseSales"
+                ),
+
+            services:
+                dsNum("dsServices"),
+
+            food:
+                dsNum("dsFood"),
+
+            beverage:
+                dsNum("dsBeverage"),
+
+            generalMerchandise:
+                dsNum(
+                    "dsGeneralMerchandise"
+                ),
+
+            tobacco:
+                dsNum("dsTobacco"),
+
+            supply:
+                dsNum("dsSupply"),
+
+            foodService:
+                dsNum("dsFoodService"),
+
+            alcoholic:
+                dsNum("dsAlcoholic"),
+
+            totalCustomer:
+                dsNum("dsTotalCustomer")
+        };
+
+        setButton('<i class="fa-solid fa-spinner fa-spin"></i> Saving...');
+
+        let response =
             await callDailySalesAPI(
                 "saveDailySales",
                 {
@@ -1725,6 +1868,29 @@ async function dsSave() {
                         data
                 }
             );
+
+        /*
+         * A timeout does not mean the save failed: Apps Script may still
+         * have written the row. Check before telling the user to retry.
+         */
+        if (!response?.status && response?.transport) {
+
+            const verify =
+                await dsFindExisting(storeNo, businessDate);
+
+            const num = function (v) {
+                return Math.round((Number(String(v ?? "").replace(/,/g, "")) || 0) * 100);
+            };
+
+            if (
+                verify.ok &&
+                verify.row &&
+                num(verify.row.totalMerchandiseSales) === num(data.totalMerchandiseSales) &&
+                num(verify.row.totalCustomer) === num(data.totalCustomer)
+            ) {
+                response = { status: true };
+            }
+        }
 
         if (!response?.status) {
 
@@ -1757,6 +1923,8 @@ async function dsSave() {
 
     } finally {
 
+        dsSaveInFlight = false;
+
         if (button) {
 
             button.disabled = false;
@@ -1764,6 +1932,33 @@ async function dsSave() {
             button.textContent = "Save";
         }
     }
+}
+
+
+async function dsConfirmReplaceExisting(row) {
+
+    const message =
+        `Store ${row.storeNo} - ${row.storeName || ""} already has Daily Sales for ${row.businessDate}` +
+        ` (Merchandise Sales ${dsFormatAmount(String(row.totalMerchandiseSales ?? "").replace(/,/g, ""))}).`;
+
+    if (typeof Swal === "undefined") {
+        return window.confirm(message + "\n\nUpdate the existing record with these values?");
+    }
+
+    const result = await Swal.fire({
+        icon: "warning",
+        title: "Already submitted",
+        html: dsEsc(message) + "<br><br>Update the existing record with the values you entered?",
+        showCancelButton: true,
+        reverseButtons: true,
+        focusCancel: true,
+        confirmButtonText: "Update existing",
+        cancelButtonText: "Cancel",
+        confirmButtonColor: "#C1121F",
+        cancelButtonColor: "#64748B"
+    });
+
+    return !!result.isConfirmed;
 }
 
 

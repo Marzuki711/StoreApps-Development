@@ -2,6 +2,41 @@
 
 Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, Management dashboard and User Management. Static front end (GitHub Pages / any static host) talking to two Google Apps Script Web Apps.
 
+## Version 2.2.0 — duplicate data protection
+
+Why the same data could be saved more than once, and what changed:
+
+| Cause | Fix (front end) |
+|---|---|
+| The app gave up after 20–25 s and said "try again", but Apps Script often finished the save afterwards. Pressing Save again wrote a second row. | Saves wait up to 90 s. A Daily Sales save that loses its connection is checked against the server and treated as saved when the record is there. A Manual OT claim that loses its connection shows "it may already be saved", not "try again". |
+| Daily Sales "Add" did not check whether the store had already submitted for that business date (from another device, or before the list refreshed). | Before saving, the app asks the server (uncached) for that store + date. If a record exists, the user can update the existing record instead of adding a second one. |
+| Manual OT had no check for the same claim. | Each claim sent from a device is remembered for 62 days (type + Employee ID + Actual Date). Sending the same claim again asks for confirmation. |
+| User Management stayed in "Add" mode after a user was added, so pressing Save again added the user twice. | After an add the form switches to edit mode. A username or Employee ID that already exists is refused before the request is sent. |
+| Duplicate rows already in the Daily Sales sheet were counted twice in totals. | Lists keep one row per Store No + Business Date (the last one). The Daily Sales page shows a notice when duplicates were found so the sheet can be cleaned. |
+
+### Recommended backend guard (Apps Script)
+
+The front end cannot stop two devices saving at the same instant. Add this check on the server too. It goes at the top of the add branch of `saveDailySales` (and similarly in `saveData` with Employee ID + Actual Date + Employee Type):
+
+```javascript
+const lock = LockService.getScriptLock();
+lock.waitLock(30000);
+try {
+  const rows = sheet.getDataRange().getValues();
+  const exists = rows.some(r =>
+    String(r[STORE_NO_COL]).trim() === String(data.storeNo).trim() &&
+    Utilities.formatDate(new Date(r[BUSINESS_DATE_COL]), "Asia/Kuala_Lumpur", "dd/MM/yyyy") === data.businessDate);
+  if (data.mode === "add" && exists) {
+    return { status: false, message: "This store already has Daily Sales for " + data.businessDate + "." };
+  }
+  // ... existing append / update code ...
+} finally {
+  lock.releaseLock();
+}
+```
+
+`STORE_NO_COL` and `BUSINESS_DATE_COL` are the 0-based column indexes in your sheet.
+
 ## Version 2.0.0 — audit and redesign
 
 ### What changed for users
