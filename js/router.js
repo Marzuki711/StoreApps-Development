@@ -210,3 +210,45 @@ function initRouter(){
         if(event.key === "Escape") closeMobileMenu();
     });
 }
+
+/* ==========================================
+   DESKTOP SIDEBAR HIDE / SHOW (v2.8)
+   Default shown; the choice is remembered on this device.
+========================================== */
+function setSidebarCollapsed(collapsed){
+    document.documentElement.classList.toggle("sidebar-collapsed", !!collapsed);
+    try{ localStorage.setItem("storeAppsSidebar", collapsed ? "collapsed" : "open"); }catch(e){}
+
+    const btn = document.getElementById("btnSidebarCollapse");
+    if(btn){
+        const label = collapsed ? "Show sidebar" : "Hide sidebar";
+        btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        btn.setAttribute("aria-label", label);
+        btn.title = label + " (Ctrl+B)";
+    }
+
+    /* Let tables/charts re-measure after the slide. */
+    setTimeout(() => window.dispatchEvent(new Event("resize")), 260);
+}
+
+function toggleSidebar(){
+    setSidebarCollapsed(!document.documentElement.classList.contains("sidebar-collapsed"));
+}
+
+document.addEventListener("click", event => {
+    if(event.target.closest && event.target.closest("#btnSidebarCollapse")) toggleSidebar();
+});
+
+document.addEventListener("keydown", event => {
+    if((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "b"){
+        if(!document.body.classList.contains("is-authenticated")) return;
+        if(!window.matchMedia("(min-width:1025px)").matches) return;
+        event.preventDefault();
+        toggleSidebar();
+    }
+});
+
+/* Sync the button's label with the state restored in <head>. */
+document.addEventListener("DOMContentLoaded", () => {
+    setSidebarCollapsed(document.documentElement.classList.contains("sidebar-collapsed"));
+}, { once:true });
