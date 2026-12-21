@@ -33,14 +33,14 @@ async function umLoadUsers(){
     const body = document.getElementById("umUserTableBody");
     if(!body) return;
 
-    body.innerHTML = '<tr><td colspan="7" class="um-empty">Loading users...</td></tr>';
+    body.innerHTML = '<tr><td colspan="8" class="um-empty">Loading users...</td></tr>';
 
     const user = umGetCurrentUser() || {};
     const result = await callAPI("getUserManagementData", { username: user.username || "" });
     umUpdateStats();
 
     if(!result || !result.status){
-        body.innerHTML = `<tr><td colspan="7" class="um-empty">${umEsc(result?.message || "Unable to load users.")}</td></tr>`;
+        body.innerHTML = `<tr><td colspan="8" class="um-empty">${umEsc(result?.message || "Unable to load users.")}</td></tr>`;
         return;
     }
 
@@ -57,14 +57,14 @@ function umRenderUsers(){
 
     const query = (document.getElementById("umSearch")?.value || "").trim().toLowerCase();
     const rows = umUsers.filter(u =>
-        [u.employeeId,u.fullName,u.username,u.role,u.status]
+        [u.employeeId,u.fullName,u.username,u.role,u.status,u.contactNumber]
             .some(v => String(v || "").toLowerCase().includes(query))
     );
 
     if(count) count.textContent = `${rows.length} User${rows.length === 1 ? "" : "s"}`;
 
     if(!rows.length){
-        body.innerHTML = '<tr><td colspan="7" class="um-empty">No users found.</td></tr>';
+        body.innerHTML = '<tr><td colspan="8" class="um-empty">No users found.</td></tr>';
         return;
     }
 
@@ -72,6 +72,7 @@ function umRenderUsers(){
         <tr>
             <td>${umEsc(u.employeeId)}</td>
             <td><div class="um-person"><span class="um-avatar">${umEsc(umInitials(u.fullName))}</span><div><strong>${umEsc(u.fullName)}</strong><span class="um-email">${umEsc(u.email || "—")}</span></div></div></td>
+            <td>${u.contactNumber ? `<a class="um-phone" href="tel:${umAttr(String(u.contactNumber).replace(/[^\d+]/g,""))}">${umEsc(u.contactNumber)}</a>` : "—"}</td>
             <td>${umEsc(u.username)}</td>
             <td><span class="um-role-badge ${String(u.role).toLowerCase() === "admin" ? "is-admin" : ""}">${umEsc(String(u.role).toLowerCase() === "admin" ? "Admin" : u.role)}</span></td>
             <td><span class="um-status ${String(u.status).toLowerCase() === "active" ? "um-active" : "um-disabled"}">${umEsc(u.status)}</span></td>
@@ -108,6 +109,7 @@ function umOpenModal(user=null){
     document.getElementById("umEmployeeId").value = user?.employeeId || "";
     document.getElementById("umFullName").value = user?.fullName || "";
     document.getElementById("umEmail").value = user?.email || "";
+    document.getElementById("umContact").value = user?.contactNumber || "";
     document.getElementById("umUsername").value = user?.username || "";
     document.getElementById("umPassword").value = "";
     document.getElementById("umRole").value = user?.role || "User";
@@ -168,6 +170,7 @@ async function umSaveUser(e){
         employeeId: document.getElementById("umEmployeeId").value.trim(),
         fullName: document.getElementById("umFullName").value.trim(),
         email: document.getElementById("umEmail").value.trim(),
+        contactNumber: document.getElementById("umContact").value.trim(),
         username: document.getElementById("umUsername").value.trim(),
         password: document.getElementById("umPassword").value,
         role: document.getElementById("umRole").value,
@@ -181,6 +184,11 @@ async function umSaveUser(e){
 
     if(!data.employeeId || !data.fullName || !data.username){
         showError("Please complete Employee ID, Full Name and Username.");
+        return false;
+    }
+
+    if(data.contactNumber && !/^\+?[\d\s-]{9,15}$/.test(data.contactNumber)){
+        showError("Contact Number must be 9 to 15 digits, e.g. 012-345 6789.");
         return false;
     }
 

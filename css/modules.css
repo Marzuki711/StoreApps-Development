@@ -518,3 +518,7 @@ select.sa-filter-ctl{ padding-right:34px; cursor:pointer; }
 }
 .dmy-text.is-empty{ color:var(--text-3, #94A3B8); font-weight:500; }
 .dmy-wrap > .dmy-input:disabled + .dmy-text{ opacity:.55; }
+
+/* ===== User Management: contact number ===== */
+.um-phone{ color:var(--text); font-weight:600; text-decoration:none; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.um-phone:hover{ color:var(--brand); text-decoration:underline; }
