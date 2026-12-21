@@ -412,11 +412,11 @@ function dsSetListLoading(show) {
         box.style.background = "#fff";
         box.style.boxShadow =
             "0 12px 30px rgba(15,23,42,.18)";
-        box.style.border = "1px solid rgba(193,18,31,.12)";
+        box.style.border = "1px solid rgba(11,122,59,.12)";
 
         const spinner = overlay.querySelector("i");
         if(spinner){
-            spinner.style.color = "#C1121F";
+            spinner.style.color = "#0B7A3B";
             spinner.style.fontSize = "18px";
         }
 
@@ -2136,7 +2136,7 @@ async function dsConfirmReplaceExisting(row) {
         focusCancel: true,
         confirmButtonText: "Update existing",
         cancelButtonText: "Cancel",
-        confirmButtonColor: "#C1121F",
+        confirmButtonColor: "#0B7A3B",
         cancelButtonColor: "#64748B"
     });
 

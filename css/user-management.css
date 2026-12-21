@@ -1,10 +1,10 @@
 .um-page{padding:28px;max-width:1400px;margin:0 auto;color:#1f2937}
 .um-header{display:flex;justify-content:space-between;gap:20px;align-items:center;margin-bottom:22px}.um-header-actions{display:flex;gap:10px;align-items:center}.um-email{color:#94a3b8}
-.um-kicker{font-size:11px;letter-spacing:1.2px;font-weight:700;color:#c1121f}
+.um-kicker{font-size:11px;letter-spacing:1.2px;font-weight:700;color:#0B7A3B}
 .um-header h1{margin:5px 0;font-size:30px}
 .um-header p{margin:0;color:#64748b}
 .um-primary-btn,.um-secondary-btn{border:0;border-radius:10px;padding:12px 18px;font-weight:700;cursor:pointer}
-.um-primary-btn{background:#c1121f;color:#fff}
+.um-primary-btn{background:#0B7A3B;color:#fff}
 .um-secondary-btn{background:#e5e7eb;color:#1f2937}
 .um-toolbar{display:flex;justify-content:space-between;align-items:center;background:#fff;border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:0 5px 20px rgba(15,23,42,.06)}
 .um-search{display:flex;align-items:center;gap:10px;border:1px solid #d8dee8;border-radius:10px;padding:0 12px;width:min(480px,100%)}

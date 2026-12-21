@@ -34,7 +34,10 @@ const ATT_COLUMNS = {
 };
 
 let attData = null;              /* { fileName, importedAt, rows:[...] } */
-let attFilter = "all";
+let attTab = "verify";            /* summary | verify | otj | details */
+let attStatus = "all";            /* all | pending | verified */
+let attOtOnly = false;
+let attQuery = "";
 let attSort = { key: "store", dir: 1 };
 let attOpenStore = "";
 let attBound = false;
@@ -353,8 +356,9 @@ function renderAttendance(){
 
     attEl("attEmpty").hidden = has;
     attEl("attDashboard").hidden = !has;
-    attEl("attClear").hidden = !has;
+    attEl("attImportBtn").hidden = has;
     attEl("attFileMeta").hidden = !has;
+    attEl("attPeriodTop").hidden = !has;
     if(!has) return;
 
     const sum = attSummary();
@@ -362,6 +366,10 @@ function renderAttendance(){
     attEl("attFileMeta").textContent =
         `${attData.fileName} · ${attData.rows.length} rows` + (attPeriod(sum) ? ` · ${attPeriod(sum)}` : "") +
         (attData.importedAt ? ` · imported ${attData.importedAt}` : "");
+    attEl("attPeriodText").textContent = attPeriodShort(sum) || "—";
+
+    attRenderTabsAndFilters();
+    attRenderVerifyKpis(sum);
 
     attEl("attKpiStores").textContent = sum.list.length;
     attEl("attKpiStoresFoot").textContent = "Unique Section Code" +
@@ -375,15 +383,7 @@ function renderAttendance(){
     attRenderVerify("attStoreVer", sum.list.length - sum.pendingStores, sum.list.length, "STORE", "STORES");
     attRenderVerify("attRecVer", totalRecords - sum.pending, totalRecords, "RECORD", "RECORDS");
 
-    attEl("attCountAll").textContent = sum.list.length;
-    attEl("attCountPending").textContent = sum.pendingStores;
     attEl("attShareAll").disabled = !sum.pendingStores;
-
-    document.querySelectorAll("[data-att-filter]").forEach(btn => {
-        const on = btn.getAttribute("data-att-filter") === attFilter;
-        btn.classList.toggle("is-active", on);
-        btn.setAttribute("aria-pressed", on ? "true" : "false");
-    });
 
     document.querySelectorAll("[data-att-sort]").forEach(th => {
         const on = th.getAttribute("data-att-sort") === attSort.key;
@@ -393,7 +393,7 @@ function renderAttendance(){
 
     const key = attSort.key;
     const rows = sum.list
-        .filter(s => attFilter === "all" || s.pending)
+        .filter(attStoreMatches)
         .sort((a, b) => {
             const x = a[key], y = b[key];
             const diff = typeof x === "number" ? x - y : String(x).localeCompare(String(y));
@@ -413,7 +413,8 @@ function renderAttendance(){
             <td class="num att-ot">${attHrs(s.ot)}</td>
             <td><span class="att-chip ${s.pending ? "is-pending" : "is-ok"}">${s.status}</span></td>
         </tr>`;
-    }).join("") : `<tr><td colspan="7" class="att-none">No store with pending verification.</td></tr>`;
+    }).join("") : `<tr><td colspan="7" class="att-none">No store matches the filters.</td></tr>`;
+    attEl("attStoreCount").textContent = `${rows.length} of ${sum.list.length}`;
 
     const t = k => rows.reduce((a, s) => a + s[k], 0);
     attEl("attFoot").innerHTML = rows.length ? `<tr>
@@ -428,6 +429,102 @@ function renderAttendance(){
 
     renderAttendanceDetail(sum);
     renderAttendanceOtJust();
+    renderAttendanceAllPending();
+}
+
+/* "11/12/2026 – 20/12/2026" → "11 Dec – 20 Dec" */
+function attPeriodShort(sum){
+    const M = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const f = t => { const m = String(t).match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? `${Number(m[1])} ${M[Number(m[2]) - 1]}` : t; };
+    if(!sum.from) return "";
+    return sum.from === sum.to ? f(sum.from) : `${f(sum.from)} – ${f(sum.to)}`;
+}
+
+function attQueryDigits(){ return attQuery.replace(/\D/g, ""); }
+
+function attStoreMatches(s){
+    if(attStatus === "pending" && !s.pending) return false;
+    if(attStatus === "verified" && s.pending) return false;
+    if(attOtOnly && !(s.ot > 0)) return false;
+    const q = attQueryDigits();
+    if(q && !s.store.includes(q)) return false;
+    return true;
+}
+
+function attRenderTabsAndFilters(){
+    document.querySelectorAll("[data-att-tab]").forEach(btn => {
+        const tab = btn.getAttribute("data-att-tab");
+        const on = tab === attTab;
+        btn.setAttribute("aria-selected", on ? "true" : "false");
+        btn.tabIndex = on ? 0 : -1;
+        const panel = attEl("attPanel-" + tab);
+        if(panel) panel.hidden = !on;
+    });
+
+    const status = attEl("attStatus");
+    status.value = attStatus;
+    status.classList.toggle("is-on", attStatus !== "all");
+    attEl("attOtOnly").checked = attOtOnly;
+    attEl("attOtOnly").closest(".sa-filter-ctl").classList.toggle("is-on", attOtOnly);
+    if(attEl("attSearch").value !== attQuery) attEl("attSearch").value = attQuery;
+
+    const chips = [];
+    if(attStatus !== "all") chips.push(["status", "Status: " + (attStatus === "pending" ? "Pending only" : "Verified only")]);
+    if(attOtOnly) chips.push(["ot", "Stores with OT only"]);
+    if(attQueryDigits()) chips.push(["q", "Store: " + attQueryDigits()]);
+    const box = attEl("attChips");
+    box.hidden = !chips.length;
+    box.innerHTML = chips.map(([k, label]) =>
+        `<span class="sa-filter-chip">${attEsc(label)}<button type="button" data-att-chip="${k}" aria-label="Remove filter ${attEsc(label)}">×</button></span>`).join("");
+}
+
+function attRenderVerifyKpis(sum){
+    const pend = sum.list.filter(s => s.pending);
+    const set = (id, value, foot) => { attEl(id).textContent = value; attEl(id + "Foot").textContent = foot; };
+    const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+    if(!pend.length){
+        set("attVkMost", "0 records", "All stores verified");
+        set("attVkWorst", "0% unverified", "All stores verified");
+    }else{
+        const max = Math.max(...pend.map(s => s.pending));
+        const top = pend.filter(s => s.pending === max).map(s => s.store).sort();
+        set("attVkMost", plural(max, "record"), "STORE " + top.slice(0, 4).join(" · ") + (top.length > 4 ? ` +${top.length - 4}` : ""));
+
+        const worst = pend.slice().sort((a, b) => b.pending / b.records - a.pending / a.records || b.pending - a.pending)[0];
+        set("attVkWorst", `${Math.round(worst.pending / worst.records * 100)}% unverified`, `STORE ${worst.store} · ${worst.pending} of ${worst.records} records`);
+    }
+
+    set("attVkOt", `${attHrs(sum.pendingOt)} hrs`, `pending verification · ${attHrs(sum.ot)} hrs Approve OT in total`);
+    const pct = sum.list.length ? Math.round(pend.length / sum.list.length * 100) : 0;
+    set("attVkStores", plural(pend.length, "store"), `${pct}% of ${sum.list.length} stores · ${plural(sum.pending, "record")}`);
+
+    const otj = attOtJustRows().length;
+    attEl("attKpiOtj").textContent = plural(otj, "record");
+    attEl("attKpiOtjCard").classList.toggle("kpi-green", !otj);
+    attEl("attKpiOtjCard").classList.toggle("kpi-red", otj > 0);
+}
+
+function renderAttendanceAllPending(){
+    const q = attQueryDigits();
+    const list = (attData ? attData.rows : [])
+        .filter(r => r.store && r.pending && (!q || r.store.includes(q)))
+        .sort((a, b) => a.store.localeCompare(b.store) || attDateKey(a.date).localeCompare(attDateKey(b.date)) || a.name.localeCompare(b.name));
+
+    attEl("attAllPendCount").textContent = list.length;
+    attEl("attAllPendEmpty").hidden = !!list.length;
+    attEl("attAllPendWrap").hidden = !list.length;
+    attEl("attAllPendBody").innerHTML = list.map(r => `<tr>
+        <td class="att-store">${attEsc(r.store)}</td>
+        <td>${attEsc(r.empNo)}</td>
+        <td class="att-name">${attEsc(r.name)}</td>
+        <td>${attEsc(r.date)}</td>
+        <td>${attEsc(r.firstIn)}</td>
+        <td>${attEsc(r.lastOut)}</td>
+        <td class="num">${r.workHour.toFixed(2)}</td>
+        <td class="num att-ot">${attHrs(r.ot)}</td>
+        <td class="att-remark">${attEsc(r.remark || "—")}</td>
+    </tr>`).join("");
 }
 
 function renderAttendanceDetail(sum){
@@ -478,7 +575,8 @@ function attRenderVerify(prefix, done, total, one, many){
 }
 
 function attShowPendingStores(){
-    attFilter = "pending";
+    attStatus = "pending";
+    attTab = "verify";
     renderAttendance();
     document.querySelector(".att-table")?.closest(".panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -622,9 +720,11 @@ async function attImportFile(file){
         return;
     }
 
-    const btn = attEl("attImportBtn");
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>Reading…';
+    const btns = [...document.querySelectorAll(".att-import")];
+    btns.forEach(btn => {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>Reading…';
+    });
 
     try{
         const rows = attMapRows(await attReadXlsx(await file.arrayBuffer()));
@@ -644,8 +744,10 @@ async function attImportFile(file){
         console.error("Attendance import:", err);
         showError(attErrorText(err));
     }finally{
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>Import Excel';
+        btns.forEach(btn => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>Import Excel';
+        });
         attEl("attFile").value = "";
     }
 }
@@ -659,13 +761,16 @@ async function attClear(){
             text: "The imported report will be removed from this device.",
             showCancelButton: true,
             confirmButtonText: "Clear",
-            confirmButtonColor: "#C1121F"
+            confirmButtonColor: "#0B7A3B"
         });
         if(!res.isConfirmed) return;
     }
     attData = null;
     attOpenStore = "";
-    attFilter = "all";
+    attTab = "verify";
+    attStatus = "all";
+    attOtOnly = false;
+    attQuery = "";
     attSave();
     renderAttendance();
 }
@@ -689,7 +794,7 @@ function initAttendance(){
     const fileInput = attEl("attFile");
     const drop = attEl("attEmpty");
 
-    attEl("attImportBtn").addEventListener("click", () => fileInput.click());
+    document.querySelectorAll(".att-import").forEach(btn => btn.addEventListener("click", () => fileInput.click()));
     fileInput.addEventListener("change", () => attImportFile(fileInput.files[0]));
     attEl("attClear").addEventListener("click", attClear);
 
@@ -707,10 +812,34 @@ function initAttendance(){
         attImportFile(e.dataTransfer?.files?.[0]);
     });
 
-    document.querySelectorAll("[data-att-filter]").forEach(btn => btn.addEventListener("click", () => {
-        attFilter = btn.getAttribute("data-att-filter");
+    const tabs = [...document.querySelectorAll("[data-att-tab]")];
+    tabs.forEach((btn, i) => {
+        btn.addEventListener("click", () => { attTab = btn.getAttribute("data-att-tab"); renderAttendance(); });
+        btn.addEventListener("keydown", e => {
+            const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+            if(!step) return;
+            e.preventDefault();
+            const next = tabs[(i + step + tabs.length) % tabs.length];
+            attTab = next.getAttribute("data-att-tab");
+            renderAttendance();
+            next.focus();
+        });
+    });
+
+    attEl("attStatus").addEventListener("change", e => { attStatus = e.target.value; renderAttendance(); });
+    attEl("attOtOnly").addEventListener("change", e => { attOtOnly = e.target.checked; renderAttendance(); });
+    attEl("attSearch").addEventListener("input", e => { attQuery = e.target.value; renderAttendance(); });
+    attEl("attReset").addEventListener("click", () => {
+        attStatus = "all"; attOtOnly = false; attQuery = "";
         renderAttendance();
-    }));
+    });
+    attEl("attChips").addEventListener("click", e => {
+        const k = e.target.closest("[data-att-chip]")?.getAttribute("data-att-chip");
+        if(k === "status") attStatus = "all";
+        if(k === "ot") attOtOnly = false;
+        if(k === "q") attQuery = "";
+        if(k) renderAttendance();
+    });
 
     document.querySelectorAll("[data-att-sort]").forEach(th => th.querySelector(".th-sort")?.addEventListener("click", () => {
         const key = th.getAttribute("data-att-sort");

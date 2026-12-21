@@ -35,7 +35,7 @@ function showSuccess(message){
 
 function showError(message){
     if(typeof Swal === "undefined"){ alert(message || "Something went wrong"); return; }
-    Swal.fire({ ...SWAL_BASE, icon:"error", title:"Please check", text: message || "Something went wrong", confirmButtonColor:"#C1121F" });
+    Swal.fire({ ...SWAL_BASE, icon:"error", title:"Please check", text: message || "Something went wrong", confirmButtonColor:"#0B7A3B" });
 }
 
 function showWarning(message){
@@ -247,7 +247,7 @@ function checkInternet(){
                 icon:"error",
                 title:"No Internet Connection",
                 text:"Please check your internet connection and try again.",
-                confirmButtonColor:"#C1121F"
+                confirmButtonColor:"#0B7A3B"
             });
 
         }else{
@@ -506,7 +506,7 @@ function confirmResetForm(formId){
         reverseButtons: true,
         confirmButtonText: "Clear form",
         cancelButtonText: "Keep editing",
-        confirmButtonColor: "#C1121F",
+        confirmButtonColor: "#0B7A3B",
         cancelButtonColor: "#64748B"
     }).then(result => {
         if(result.isConfirmed){
@@ -590,7 +590,7 @@ function validateForm(formId){
                       missingFields.map(item => '<div><i class="fa-solid fa-circle-exclamation"></i>' + esc(item) + '</div>').join("") +
                       '</div>',
                 confirmButtonText: "OK",
-                confirmButtonColor: "#C1121F",
+                confirmButtonColor: "#0B7A3B",
                 customClass: { popup: "sa-swal" }
             });
         }

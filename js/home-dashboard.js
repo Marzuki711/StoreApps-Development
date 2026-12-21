@@ -328,7 +328,7 @@ async function homeShowPendingStores(){
         reverseButtons: true,
         confirmButtonText: '<i class="fa-solid fa-share-nodes"></i> Share list',
         cancelButtonText: "Close",
-        confirmButtonColor: "#C1121F",
+        confirmButtonColor: "#0B7A3B",
         cancelButtonColor: "#64748B"
     });
 

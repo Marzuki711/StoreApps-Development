@@ -2,6 +2,18 @@
 
 Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, Management dashboard and User Management. Static front end (GitHub Pages / any static host) talking to two Google Apps Script Web Apps.
 
+## Version 3.0.0 — new look (Roboto, green)
+
+- Whole app: **Roboto** font and a **green** accent (buttons, active menu, logo, focus, donuts) in place of red.
+- KPI cards across the app: white card with a coloured left edge, uppercase label, bold number (no icon).
+- Shared building blocks for monitoring pages: green **tabs** (`.sa-tabs`) and a **filter bar** (`.sa-filters`) with removable filter chips.
+- Attendance page rebuilt in this style:
+  - Tabs: Executive Summary · Verification Status · OT Justification · Details.
+  - Filters: status (All / Pending only / Verified only), Stores with OT only, store number search, Import Excel, Clear data, Reset all.
+  - Verification Status KPIs: Most records pending, Highest non-compliance (% unverified), Outstanding OT hrs (pending), Stores pending.
+  - Details tab lists every pending record.
+- To return to red, change `--brand*` in `css/app.css` (and the few hard-coded greens).
+
 ## Version 2.11.0 — OT Justification check
 
 - Attendance page: new **OT Justification** section at the bottom.

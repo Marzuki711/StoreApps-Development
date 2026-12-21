@@ -81,7 +81,7 @@
 }
 .kpi-foot{ color:var(--subtle); font-size:12px; font-weight:600; }
 
-.kpi-red{   --kpi-color:var(--brand); --kpi-tint:var(--brand-50); }
+.kpi-red{   --kpi-color:var(--red); --kpi-tint:var(--red-50); }
 .kpi-amber{ --kpi-color:var(--amber); --kpi-tint:var(--amber-50); }
 .kpi-blue{  --kpi-color:var(--blue);  --kpi-tint:var(--blue-50); }
 .kpi-green{ --kpi-color:var(--green); --kpi-tint:var(--green-50); }
@@ -98,7 +98,7 @@
     width:148px; height:148px; flex:0 0 148px;
     display:grid; place-items:center;
     border-radius:50%;
-    background:conic-gradient(var(--brand) 0deg, #EF4452 var(--pct), #EEF1F5 var(--pct) 360deg);
+    background:conic-gradient(var(--brand) 0deg, #22A55A var(--pct), #EEF1F5 var(--pct) 360deg);
     transition:background .4s;
 }
 .sa-donut::before{
