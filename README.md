@@ -2,6 +2,13 @@
 
 Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, Management dashboard and User Management. Static front end (GitHub Pages / any static host) talking to two Google Apps Script Web Apps.
 
+## Version 2.11.0 — OT Justification check
+
+- Attendance page: new **OT Justification** section at the bottom.
+- Lists every record where **Approve Ot has a value** but **Ot Justification is "NO"** (store, employee, date, in/out, work hour, Approve OT, verification status), with a count badge and total hours.
+- **Share to WhatsApp** sends the list grouped by store. When there is nothing to report it shows "Every Approve Ot has a justification."
+- Re-import the file once after updating so the Ot Justification column is read.
+
 ## Version 2.10.0 — Attendance verification progress
 
 - Attendance page: **Store Verification** and **Record Verification** donut cards (same style as Store Submission).

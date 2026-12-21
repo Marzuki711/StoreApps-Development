@@ -385,3 +385,9 @@
 .att-donut.is-complete{ background:conic-gradient(#15803D 0deg, #22C55E 360deg); }
 .att-verify .legend-button.has-pending i:first-child{ background:#F59E0B; }
 .att-verify .panel.is-complete .legend-item.is-done i{ background:#15803D; }
+
+/* v2.11 — OT Justification */
+.att-count{ display:inline-flex; align-items:center; justify-content:center; min-width:22px; height:22px; margin-left:6px; padding:0 7px; border-radius:999px; background:#FEE2E2; color:#B91C1C; font-size:12px; font-weight:800; vertical-align:2px; }
+.att-count.is-zero{ background:#DCFCE7; color:#15803D; }
+.att-otj-empty{ display:flex; align-items:center; gap:10px; margin:0; padding:4px 20px 20px; color:#15803D; font-size:14px; font-weight:600; }
+.att-otj-empty.is-info{ color:var(--muted); }

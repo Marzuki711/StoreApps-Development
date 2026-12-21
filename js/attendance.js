@@ -29,7 +29,8 @@ const ATT_COLUMNS = {
     workHour: ["work hour", "work hours"],
     indicator:["indicator"],
     leave:    ["leave"],
-    absent:   ["absent"]
+    absent:   ["absent"],
+    otJust:   ["ot justification"]
 };
 
 let attData = null;              /* { fileName, importedAt, rows:[...] } */
@@ -256,11 +257,13 @@ function attMapRows(sheetRows){
             firstIn: attTime(get(row, "firstIn")),
             lastOut: attTime(get(row, "lastOut")),
             workHour: attNum(get(row, "workHour")),
-            remark: [...new Set(remark)].join(" · ")
+            remark: [...new Set(remark)].join(" · "),
+            otJust: String(get(row, "otJust") ?? "").trim().toUpperCase()
         });
     }
 
     if(!records.length) throw new Error("EMPTY");
+    records.hasOtJust = col.otJust >= 0;
     return records;
 }
 
@@ -424,6 +427,7 @@ function renderAttendance(){
     </tr>` : "";
 
     renderAttendanceDetail(sum);
+    renderAttendanceOtJust();
 }
 
 function renderAttendanceDetail(sum){
@@ -508,6 +512,79 @@ function attShareStore(){
     attOpenWhatsApp(lines.join("\n"));
 }
 
+/* ==========================================
+   OT JUSTIFICATION — Approve Ot with Ot Justification "NO"
+========================================== */
+
+function attOtJustRows(){
+    if(!attData) return [];
+    return attData.rows
+        .filter(r => r.store && r.ot > 0 && r.otJust === "NO")
+        .sort((a, b) => a.store.localeCompare(b.store) || attDateKey(a.date).localeCompare(attDateKey(b.date)) || a.name.localeCompare(b.name));
+}
+
+function renderAttendanceOtJust(){
+    const panel = attEl("attOtJust");
+    if(!panel || !attData) return;
+
+    const known = attData.hasOtJust !== undefined ? attData.hasOtJust : attData.rows.some(r => "otJust" in r);
+    const list = attOtJustRows();
+    const hrs = list.reduce((t, r) => t + r.ot, 0);
+    const stores = new Set(list.map(r => r.store)).size;
+
+    attEl("attOtJustCount").textContent = list.length;
+    attEl("attOtJustCount").classList.toggle("is-zero", !list.length);
+    attEl("attOtJustSub").textContent = list.length
+        ? `${list.length} record${list.length === 1 ? "" : "s"} · ${stores} store${stores === 1 ? "" : "s"} · ${attHrs(hrs)} hrs Approve OT without justification`
+        : "Approve Ot with Ot Justification = NO";
+    attEl("attShareOtJust").hidden = !list.length;
+    attEl("attOtJustWrap").hidden = !list.length;
+
+    const empty = attEl("attOtJustEmpty");
+    empty.hidden = !!list.length;
+    empty.innerHTML = known
+        ? '<i class="fa-solid fa-circle-check" aria-hidden="true"></i>Every Approve Ot has a justification.'
+        : '<i class="fa-solid fa-circle-info" aria-hidden="true"></i>This file has no Ot Justification column. Import the full TMS report to check it.';
+    empty.classList.toggle("is-info", !known);
+
+    attEl("attOtJustBody").innerHTML = list.map(r => `<tr>
+        <td class="att-store">${attEsc(r.store)}</td>
+        <td>${attEsc(r.empNo)}</td>
+        <td class="att-name">${attEsc(r.name)}</td>
+        <td>${attEsc(r.date)}</td>
+        <td>${attEsc(r.firstIn)}</td>
+        <td>${attEsc(r.lastOut)}</td>
+        <td class="num">${r.workHour.toFixed(2)}</td>
+        <td class="num att-ot">${attHrs(r.ot)}</td>
+        <td><span class="att-chip ${r.pending ? "is-pending" : "is-ok"}">${r.pending ? "Pending" : "Verified"}</span></td>
+    </tr>`).join("");
+}
+
+function attShareOtJust(){
+    const sum = attSummary();
+    const list = attOtJustRows();
+    if(!list.length) return;
+
+    const lines = [
+        "*OT Justification – NO*",
+        attPeriod(sum) ? `TMS ${attPeriod(sum)}` : "",
+        `${list.length} record${list.length === 1 ? "" : "s"} · ${attHrs(list.reduce((t, r) => t + r.ot, 0))} hrs Approve OT`,
+        ""
+    ].filter((l, i) => l || i === 3);
+
+    let store = "";
+    list.forEach(r => {
+        if(r.store !== store){
+            store = r.store;
+            lines.push(`*Store ${store}*`);
+        }
+        lines.push(`• ${r.empNo} ${r.name}`);
+        lines.push(`   ${r.date} · ${r.firstIn || "--:--"}–${r.lastOut || "--:--"} · OT ${attHrs(r.ot)}`);
+    });
+
+    attOpenWhatsApp(lines.join("\n"));
+}
+
 function attShareAll(){
     const sum = attSummary();
     const stores = sum.list.filter(s => s.pending).sort((a, b) => b.pending - a.pending || a.store.localeCompare(b.store));
@@ -556,6 +633,7 @@ async function attImportFile(file){
             fileName: file.name,
             importedAt: String(now.getDate()).padStart(2, "0") + "/" + String(now.getMonth() + 1).padStart(2, "0") + "/" + now.getFullYear() +
                 " " + String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0"),
+            hasOtJust: rows.hasOtJust,
             rows
         };
         attOpenStore = "";
@@ -650,6 +728,7 @@ function initAttendance(){
     attEl("attDetailClose").addEventListener("click", () => { attOpenStore = ""; renderAttendance(); });
     attEl("attShareStore").addEventListener("click", attShareStore);
     attEl("attShareAll").addEventListener("click", attShareAll);
+    attEl("attShareOtJust").addEventListener("click", attShareOtJust);
     attEl("attStoreVerPendingBtn").addEventListener("click", attShowPendingStores);
     attEl("attRecVerPendingBtn").addEventListener("click", attShowPendingStores);
 }
