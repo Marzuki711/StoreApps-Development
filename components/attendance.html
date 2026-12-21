@@ -1,0 +1,139 @@
+<!-- =========================================================
+     STORE APPS — EMPLOYEE › ATTENDANCE (v2.9)
+     Logic: js/attendance.js · Styles: css/modules.css (att-*)
+     ========================================================= -->
+<div class="att-page">
+
+    <div class="page-head">
+        <div>
+            <h1 class="page-title">Attendance</h1>
+            <p class="page-sub" id="attFileMeta" hidden></p>
+        </div>
+
+        <div class="page-actions">
+            <button type="button" id="attClear" class="btn-ghost" hidden>
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>Clear data
+            </button>
+            <button type="button" id="attImportBtn" class="btn-primary">
+                <i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>Import Excel
+            </button>
+            <input type="file" id="attFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+        </div>
+    </div>
+
+    <!-- EMPTY STATE / DROP ZONE -->
+    <div id="attEmpty" class="att-drop" tabindex="0" role="button" aria-label="Import an attendance Excel file">
+        <span class="att-drop-icon"><i class="fa-solid fa-file-excel" aria-hidden="true"></i></span>
+        <strong>Import the TMS Employee Attendance Report</strong>
+        <p>Drop the .xlsx file here or use Import Excel. The file is read on this device.</p>
+        <div class="att-drop-cols">
+            <span>Section Code</span><span>Status</span><span>Approve Ot</span>
+        </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="attDashboard" class="att-dashboard" hidden>
+
+        <div class="kpi-grid att-kpis">
+            <article class="kpi kpi-blue">
+                <div class="kpi-top">
+                    <span class="kpi-title">Total Stores</span>
+                    <span class="kpi-icon"><i class="fa-solid fa-store"></i></span>
+                </div>
+                <strong class="kpi-value" id="attKpiStores">0</strong>
+                <small class="kpi-foot" id="attKpiStoresFoot">Unique Section Code</small>
+            </article>
+
+            <article class="kpi kpi-amber">
+                <div class="kpi-top">
+                    <span class="kpi-title">Pending Verification</span>
+                    <span class="kpi-icon"><i class="fa-solid fa-hourglass-half"></i></span>
+                </div>
+                <strong class="kpi-value" id="attKpiPending">0</strong>
+                <small class="kpi-foot" id="attKpiPendingFoot">Status P</small>
+            </article>
+
+            <article class="kpi kpi-red">
+                <div class="kpi-top">
+                    <span class="kpi-title">Outstanding OT (hrs)</span>
+                    <span class="kpi-icon"><i class="fa-regular fa-clock"></i></span>
+                </div>
+                <strong class="kpi-value" id="attKpiOt">0.0</strong>
+                <small class="kpi-foot" id="attKpiOtFoot">Sum of Approve Ot</small>
+            </article>
+        </div>
+
+        <section class="panel panel-flush" aria-label="Attendance by Section Code">
+            <div class="panel-head">
+                <div>
+                    <h3>By Section Code</h3>
+                    <p class="panel-sub">Status P = Pending, V = Verified · click a pending store to see its records</p>
+                </div>
+                <div class="att-head-actions">
+                    <button type="button" id="attShareAll" class="att-wa-btn">
+                        <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>Share pending
+                    </button>
+                    <div class="mtd-status-filter" role="group" aria-label="Filter stores">
+                        <button type="button" class="is-active" data-att-filter="all" aria-pressed="true">All <b id="attCountAll">0</b></button>
+                        <button type="button" data-att-filter="pending" aria-pressed="false">With pending <b id="attCountPending">0</b></button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table class="data-table att-table">
+                    <thead>
+                        <tr>
+                            <th data-att-sort="store" aria-sort="ascending" class="is-sorted"><button type="button" class="th-sort">Section Code<i class="sort-ico" aria-hidden="true"></i></button></th>
+                            <th class="num" data-att-sort="employees" aria-sort="none"><button type="button" class="th-sort">Employees<i class="sort-ico" aria-hidden="true"></i></button></th>
+                            <th class="num" data-att-sort="records" aria-sort="none"><button type="button" class="th-sort">Records<i class="sort-ico" aria-hidden="true"></i></button></th>
+                            <th class="num" data-att-sort="pending" aria-sort="none"><button type="button" class="th-sort">Pending<i class="sort-ico" aria-hidden="true"></i></button></th>
+                            <th class="num" data-att-sort="verified" aria-sort="none"><button type="button" class="th-sort">Verified<i class="sort-ico" aria-hidden="true"></i></button></th>
+                            <th class="num" data-att-sort="ot" aria-sort="none"><button type="button" class="th-sort">Approve OT (hrs)<i class="sort-ico" aria-hidden="true"></i></button></th>
+                            <th data-att-sort="status" aria-sort="none"><button type="button" class="th-sort">Verification<i class="sort-ico" aria-hidden="true"></i></button></th>
+                        </tr>
+                    </thead>
+                    <tbody id="attBody"></tbody>
+                    <tfoot id="attFoot"></tfoot>
+                </table>
+            </div>
+        </section>
+
+        <!-- PENDING DETAIL -->
+        <section id="attDetail" class="panel panel-flush att-detail" aria-live="polite" hidden>
+            <div class="panel-head">
+                <div>
+                    <h3 id="attDetailTitle">Store · pending verification</h3>
+                    <p class="panel-sub" id="attDetailSub"></p>
+                </div>
+                <div class="att-head-actions">
+                    <button type="button" id="attShareStore" class="att-wa-btn">
+                        <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>Share to WhatsApp
+                    </button>
+                    <button type="button" id="attDetailClose" class="btn-icon" aria-label="Close details">
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table class="data-table att-detail-table">
+                    <thead>
+                        <tr>
+                            <th>Employee No</th>
+                            <th>Employee Name</th>
+                            <th>Date</th>
+                            <th>First In</th>
+                            <th>Last Out</th>
+                            <th class="num">Work Hour</th>
+                            <th class="num">Approve OT</th>
+                            <th>Remark</th>
+                        </tr>
+                    </thead>
+                    <tbody id="attDetailBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+    </div>
+</div>

@@ -293,3 +293,90 @@
     font-size:13px; font-weight:600; line-height:1.45;
 }
 .ds-duplicate-notice i{ margin-top:2px; color:#D97706; }
+
+/* =========================================================
+   EMPLOYEE › ATTENDANCE (v2.9)
+   ========================================================= */
+.att-page{ display:flex; flex-direction:column; }
+.att-page .page-head{ margin-bottom:18px; }
+.att-page .page-sub{ max-width:none; overflow-wrap:anywhere; }
+.att-dashboard{ display:flex; flex-direction:column; gap:18px; }
+.att-kpis{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+
+.att-drop{
+    display:flex; flex-direction:column; align-items:center; gap:10px;
+    padding:56px 24px;
+    border:2px dashed #CBD5E1; border-radius:var(--r-lg);
+    background:var(--surface);
+    text-align:center; cursor:pointer;
+    transition:border-color .15s, background .15s;
+}
+.att-drop:hover,.att-drop.is-over{ border-color:var(--brand); background:#FFF8F8; }
+.att-drop:focus-visible{ outline:none; box-shadow:0 0 0 3px var(--ring); }
+.att-drop strong{ color:var(--ink); font-size:17px; }
+.att-drop p{ margin:0; max-width:460px; color:var(--muted); font-size:14px; }
+.att-drop-icon{ display:grid; place-items:center; width:56px; height:56px; border-radius:16px; background:#ECFDF5; color:#15803D; font-size:26px; }
+.att-drop-cols{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:4px; }
+.att-drop-cols span{ padding:5px 10px; border-radius:999px; background:var(--surface-2); border:1px solid var(--line); color:var(--text-2); font-size:12px; font-weight:700; }
+
+.att-page .panel-flush{ padding:0; }
+.att-page .panel-head{ flex-wrap:wrap; }
+.att-page .panel-head > div:first-child{ flex:1 1 260px; min-width:0; }
+.att-head-actions{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.att-wa-btn{
+    display:inline-flex; align-items:center; gap:8px;
+    height:38px; padding:0 14px;
+    border:0; border-radius:10px;
+    background:#15803D; color:#fff;
+    font-size:13px; font-weight:700; white-space:nowrap; cursor:pointer;
+}
+.att-wa-btn i{ font-size:16px; }
+.att-wa-btn:hover{ background:#166534; }
+.att-wa-btn:disabled{ opacity:.5; cursor:not-allowed; }
+.att-wa-btn:focus-visible{ outline:none; box-shadow:0 0 0 3px var(--ring); }
+
+.att-table{ min-width:760px; }
+.att-table .num,.att-detail-table .num{ text-align:right; }
+.att-table tbody tr.is-clickable{ cursor:pointer; }
+.att-table tbody tr.is-clickable:hover td{ background:#FFF7ED; }
+.att-table tbody tr.is-open td{ background:#FFF7ED; }
+.att-table tbody tr.is-open td:first-child{ box-shadow:inset 3px 0 0 var(--brand); }
+.att-store{ font-weight:800; color:var(--ink) !important; }
+.att-store-btn{
+    padding:2px 0; border:0; background:none;
+    color:var(--brand); font:inherit; font-weight:800;
+    text-decoration:underline; text-underline-offset:3px; cursor:pointer;
+}
+.att-store-btn:focus-visible{ outline:none; box-shadow:0 0 0 3px var(--ring); border-radius:4px; }
+.att-pending{ color:#B45309 !important; font-weight:700; }
+.att-pending.is-zero{ color:var(--subtle, #94A3B8) !important; font-weight:600; }
+.att-ot{ font-weight:700; color:var(--ink) !important; }
+.att-chip{ display:inline-flex; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+.att-chip.is-pending{ background:#FFF7ED; color:#B45309; }
+.att-chip.is-ok{ background:#F0FDF4; color:#15803D; }
+.att-none{ padding:28px 16px !important; text-align:center; color:var(--muted) !important; }
+.att-table tfoot td{
+    padding:13px 16px;
+    background:var(--surface-2);
+    border-top:1px solid var(--line);
+    color:var(--ink); font-size:13px; font-weight:800;
+    font-variant-numeric:tabular-nums;
+}
+.att-table tfoot .att-pending{ font-weight:800; }
+
+.att-detail{ border-color:#FED7AA; }
+.att-detail > .panel-head{ background:#FFF7ED; }
+.att-detail .panel-sub{ color:#7C2D12; }
+.att-detail-table{ min-width:820px; }
+.att-name{ font-weight:600; color:var(--ink) !important; }
+.att-remark{ color:#B45309 !important; font-weight:600; }
+
+@media (max-width:900px){
+    .att-kpis{ grid-template-columns:1fr; }
+}
+@media (max-width:640px){
+    .att-head-actions{ width:100%; }
+    .att-head-actions .mtd-status-filter{ width:100%; }
+    .att-page .page-actions{ width:100%; }
+    .att-page .page-actions .btn-primary,.att-page .page-actions .btn-ghost{ flex:1; }
+}

@@ -2,6 +2,15 @@
 
 Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, Management dashboard and User Management. Static front end (GitHub Pages / any static host) talking to two Google Apps Script Web Apps.
 
+## Version 2.9.0 — Employee › Attendance
+
+- New **Employee › Attendance** page. Import the daily TMS *Employee Attendance Report* (.xlsx) with **Import Excel** or drag and drop.
+- Dashboard: **Total Stores** (unique Section Code; sections without a store number such as `NA`/HQ are excluded), **Pending Verification** (Status `P`), **Outstanding OT (hrs)** (sum of Approve Ot, with the part still pending).
+- **By Section Code** table: store number only, 4 digits (`CS-1123` → `1123`, `FM333-48` → `0048`), sort by any column, filter All / With pending.
+- Click a pending store to list its pending records; **Share to WhatsApp** for one store or **Share pending** for all stores.
+- The file is read in the browser (no upload, no extra library). The last import is kept on this device per user; a new import replaces it.
+- Access: permission `employee_database` (Admin always).
+
 ## Version 2.8.0 — hide / show the sidebar
 
 - On computers (wider than 1024px) a button at the top left of the header hides the sidebar so pages use the full width; the same button (or **Ctrl+B**) shows it again.

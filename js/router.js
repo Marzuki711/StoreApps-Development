@@ -14,6 +14,7 @@ const APP_VIEWS = {
     "management":      { container: "managementContainer",     title: "Management",      permission: "management" },
     "daily-sales":     { container: "dailySalesContainer",     title: "Daily Sales",     permission: "daily_sales" },
     "manual-ot":       { container: "otModule",                title: "Manual OT Claim", permission: "manual_ot" },
+    "attendance":      { container: "attendanceContainer",     title: "Attendance",      permission: "employee_database" },
     "user-management": { container: "userManagementContainer", title: "User Management", permission: "user_management" }
 };
 
@@ -189,6 +190,7 @@ function initRouter(){
                 "management": openManagement,
                 "daily-sales": () => typeof openDailySales === "function" && openDailySales(),
                 "manual-ot": openManualOT,
+                "attendance": () => typeof openAttendance === "function" && openAttendance(),
                 "user-management": openUserManagement
             })[target]?.();
             return;

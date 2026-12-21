@@ -27,7 +27,7 @@ const CONFIG = {
 
     APP_NAME: "Store Apps",
 
-    VERSION: "2.8.0",
+    VERSION: "2.9.0",
 
     DEBUG: false
 
