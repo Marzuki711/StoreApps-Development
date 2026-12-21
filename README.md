@@ -2,6 +2,12 @@
 
 Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, Management dashboard and User Management. Static front end (GitHub Pages / any static host) talking to two Google Apps Script Web Apps.
 
+## Version 2.8.0 — hide / show the sidebar
+
+- On computers (wider than 1024px) a button at the top left of the header hides the sidebar so pages use the full width; the same button (or **Ctrl+B**) shows it again.
+- The sidebar is shown by default. The choice is remembered on the device and restored before the page paints, so there is no flicker.
+- Phones and tablets keep the slide-out menu.
+
 ## Version 2.7.0 — sort and filter MTD by Store
 
 - **Sort:** click any column header. Click again to reverse. Numbers start highest first; Store and Store Name start A→Z. The arrow shows the active column. The sort is kept when the data refreshes or the date changes.

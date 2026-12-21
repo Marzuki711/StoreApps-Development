@@ -6,6 +6,10 @@
 <title>Store Apps</title>
 <meta name="description" content="Store Apps — store operations platform: daily sales, manual OT claims, management dashboard and user management.">
 
+<script>
+/* Desktop sidebar: restore hidden/shown before first paint (default shown). */
+try{ if(localStorage.getItem("storeAppsSidebar")==="collapsed") document.documentElement.classList.add("sidebar-collapsed"); }catch(e){}
+</script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#C1121F">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -22,12 +26,12 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 
 <!-- Module styles (kept), then the design system last so it wins. -->
-<link rel="stylesheet" href="css/user-management.css?v=2.7.0">
-<link rel="stylesheet" href="css/daily-sales.css?v=2.7.0">
-<link rel="stylesheet" href="css/management-dashboard.css?v=2.7.0">
-<link rel="stylesheet" href="css/app.css?v=2.7.0">
-<link rel="stylesheet" href="css/dashboard.css?v=2.7.0">
-<link rel="stylesheet" href="css/modules.css?v=2.7.0">
+<link rel="stylesheet" href="css/user-management.css?v=2.8.0">
+<link rel="stylesheet" href="css/daily-sales.css?v=2.8.0">
+<link rel="stylesheet" href="css/management-dashboard.css?v=2.8.0">
+<link rel="stylesheet" href="css/app.css?v=2.8.0">
+<link rel="stylesheet" href="css/dashboard.css?v=2.8.0">
+<link rel="stylesheet" href="css/modules.css?v=2.8.0">
 </head>
 
 <body class="is-booting">
@@ -66,7 +70,7 @@
     <label for="saMenuToggle" class="app-overlay" aria-hidden="true"></label>
 
     <!-- SIDEBAR -->
-    <aside class="app-sidebar" aria-label="Main navigation">
+    <aside id="appSidebar" class="app-sidebar" aria-label="Main navigation">
 
         <div class="app-brand">
             <div class="app-brand-logo"><i class="fa-solid fa-store"></i></div>
@@ -140,6 +144,9 @@
                 <label for="saMenuToggle" class="app-icon-btn app-menu-btn" aria-label="Open menu">
                     <i class="fa-solid fa-bars"></i>
                 </label>
+                <button type="button" id="btnSidebarCollapse" class="app-icon-btn app-collapse-btn" aria-controls="appSidebar" aria-expanded="true" aria-label="Hide sidebar" title="Hide sidebar (Ctrl+B)">
+                    <i class="fa-solid fa-angles-left" aria-hidden="true"></i>
+                </button>
                 <div class="app-crumbs">
                     <span class="app-crumb-root">Store Apps</span>
                     <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
@@ -278,22 +285,22 @@
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-<script src="js/config.js?v=2.7.0"></script>
-<script src="js/api.js?v=2.7.0"></script>
-<script src="js/store-dates.js?v=2.7.0"></script>
-<script src="js/ui.js?v=2.7.0"></script>
-<script src="js/roles.js?v=2.7.0"></script>
-<script src="js/router.js?v=2.7.0"></script>
-<script src="js/auth.js?v=2.7.0"></script>
-<script src="js/calculator.js?v=2.7.0"></script>
-<script src="js/save.js?v=2.7.0"></script>
-<script src="js/account.js?v=2.7.0"></script>
-<script src="js/script-search.js?v=2.7.0"></script>
-<script src="js/user-management.js?v=2.7.0"></script>
-<script src="js/daily-sales.js?v=2.7.0"></script>
-<script src="js/management-dashboard.js?v=2.7.0"></script>
-<script src="js/home-dashboard.js?v=2.7.0"></script>
-<script src="js/script-init.js?v=2.7.0"></script>
+<script src="js/config.js?v=2.8.0"></script>
+<script src="js/api.js?v=2.8.0"></script>
+<script src="js/store-dates.js?v=2.8.0"></script>
+<script src="js/ui.js?v=2.8.0"></script>
+<script src="js/roles.js?v=2.8.0"></script>
+<script src="js/router.js?v=2.8.0"></script>
+<script src="js/auth.js?v=2.8.0"></script>
+<script src="js/calculator.js?v=2.8.0"></script>
+<script src="js/save.js?v=2.8.0"></script>
+<script src="js/account.js?v=2.8.0"></script>
+<script src="js/script-search.js?v=2.8.0"></script>
+<script src="js/user-management.js?v=2.8.0"></script>
+<script src="js/daily-sales.js?v=2.8.0"></script>
+<script src="js/management-dashboard.js?v=2.8.0"></script>
+<script src="js/home-dashboard.js?v=2.8.0"></script>
+<script src="js/script-init.js?v=2.8.0"></script>
 
 </body>
 </html>

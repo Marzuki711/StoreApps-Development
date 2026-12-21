@@ -1048,3 +1048,29 @@ html.sa-loading-active,body.sa-loading-active{ overflow:hidden !important; }
 @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{ animation-duration:.001ms !important; transition-duration:.001ms !important; }
 }
+
+/* =========================================================
+   DESKTOP SIDEBAR HIDE / SHOW (v2.8)
+   Default shown. html.sidebar-collapsed slides it out so the page
+   uses the full width. Phones/tablets keep the drawer.
+   ========================================================= */
+.app-collapse-btn{ display:none; }
+.app-collapse-btn i{ transition:transform .24s cubic-bezier(.2,.8,.2,1); }
+.app-collapse-btn:hover{ color:var(--ink); border-color:#CBD5E1; }
+.app-collapse-btn:focus-visible{ outline:none; box-shadow:0 0 0 3px var(--ring); }
+
+@media (min-width:1025px){
+    .app-collapse-btn{ display:inline-grid; }
+    .app-sidebar{
+        transition:margin-left .24s cubic-bezier(.2,.8,.2,1), visibility 0s linear 0s;
+    }
+    html.sidebar-collapsed .app-sidebar{
+        margin-left:calc(-1 * var(--sidebar-w));
+        visibility:hidden;   /* out of the tab order once hidden */
+        transition:margin-left .24s cubic-bezier(.2,.8,.2,1), visibility 0s linear .24s;
+    }
+    html.sidebar-collapsed .app-collapse-btn i{ transform:rotate(180deg); }
+}
+@media (min-width:1025px) and (prefers-reduced-motion:reduce){
+    .app-sidebar, html.sidebar-collapsed .app-sidebar, .app-collapse-btn i{ transition:none; }
+}
