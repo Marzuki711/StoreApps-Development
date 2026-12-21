@@ -389,6 +389,8 @@ function clearEmployeeInfo(employeeType){
             setValue("ft_unit","");
             setValue("ft_employeeName","");
             setSelectFirst("ft_position");
+            setValue("ft_om","");
+            setValue("ft_fm","");
             focusElement("ft_employeeId");
 
             break;
@@ -397,6 +399,8 @@ function clearEmployeeInfo(employeeType){
 
             setValue("pt_unit","");
             setValue("pt_employeeName","");
+            setValue("pt_om","");
+            setValue("pt_fm","");
             focusElement("pt_employeeId");
 
             break;

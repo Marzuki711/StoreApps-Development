@@ -66,6 +66,8 @@ async function searchEmployee(employeeId, button){
         setValue("ft_unit", v("unit"));
         setValue("ft_employeeName", v("employeeName"));
         setValue("ft_position", v("position"));
+        setValue("ft_om", v("om"));
+        setValue("ft_fm", v("fm"));
         calculateFullTimer();
         focusElement("ft_actualDate");
 
@@ -73,6 +75,8 @@ async function searchEmployee(employeeId, button){
 
         setValue("pt_unit", v("unit"));
         setValue("pt_employeeName", v("employeeName"));
+        setValue("pt_om", v("om"));
+        setValue("pt_fm", v("fm"));
         focusElement("pt_actualDate");
 
     }else if(employeeType === "Foreign Worker"){
