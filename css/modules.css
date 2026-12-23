@@ -585,14 +585,19 @@ body.dsr-open{ overflow:hidden; }
     .dsr-modal{ padding:12px 8px; }
 }
 
-/* Print only the open report */
+/* Print only the open report (the report overlay is a direct child of <body>) */
 @media print{
-    body.dsr-printing *{ visibility:hidden; }
-    body.dsr-printing #homeDsrModal, body.dsr-printing #homeDsrModal *{ visibility:visible; }
-    body.dsr-printing #homeDsrModal{ position:absolute; inset:0 auto auto 0; width:100%; background:none; padding:0; overflow:visible; }
-    body.dsr-printing .dsr-card{ box-shadow:none; max-width:none; padding:0; }
+    body.dsr-printing > *:not(#homeDsrModal){ display:none !important; }
+    body.dsr-printing{ background:#FFFFFF !important; overflow:visible !important; }
+    body.dsr-printing #homeDsrModal{ position:static; inset:auto; display:block; background:none; padding:0; overflow:visible; }
+    body.dsr-printing .dsr-card{ box-shadow:none; max-width:none; padding:0; gap:10px; border-radius:0; }
     body.dsr-printing .dsr-card-tools{ display:none; }
+    body.dsr-printing .dsr-kpi{ padding:8px 12px; }
+    body.dsr-printing .dsr-kpi strong{ font-size:18px; }
     body.dsr-printing .dsr-scroll{ overflow:visible; }
     body.dsr-printing .dsr-grid{ min-width:0; }
-    body.dsr-printing .dsr-grid th, body.dsr-printing .dsr-grid td{ font-size:8px; padding:3px 4px; }
+    body.dsr-printing .dsr-grid th, body.dsr-printing .dsr-grid td{ font-size:9px; padding:3px 5px; }
+    body.dsr-printing .dsr-half{ break-inside:avoid; }
+    body.dsr-printing *{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 }
+

@@ -294,8 +294,14 @@ function psaBind(){
     modal.addEventListener("keydown", e => { if(e.key === "Escape") psaClose(); });
 
     psaEl("homeDsrPrint").addEventListener("click", () => {
+        /* Margin 0 drops the browser's own header and footer (title, date, URL);
+           the page padding is put back on the report itself. */
+        const page = document.createElement("style");
+        page.id = "dsrPrintPage";
+        page.textContent = "@page{ size:A4 landscape; margin:0; } @media print{ body.dsr-printing #homeDsrModal{ padding:10mm 10mm 8mm !important; } }";
+        document.head.appendChild(page);
         document.body.classList.add("dsr-printing");
-        const done = () => { document.body.classList.remove("dsr-printing"); window.removeEventListener("afterprint", done); };
+        const done = () => { document.body.classList.remove("dsr-printing"); page.remove(); window.removeEventListener("afterprint", done); };
         window.addEventListener("afterprint", done);
         window.print();
         setTimeout(done, 1500);
