@@ -31,6 +31,7 @@ function showLogin(){
 
     if(shell) shell.hidden = true;
     if(login) login.style.display = "block";
+    if(typeof psaClose === "function") psaClose();
 
     appCurrentView = "";
     document.body.classList.remove("is-authenticated");
@@ -49,6 +50,9 @@ function showView(name){
 
     const view = APP_VIEWS[name];
     if(!view) return false;
+
+    /* Dashboard › PSA report overlay sits on <body>: close it when leaving. */
+    if(typeof psaClose === "function") psaClose();
 
     if(!appIsAuthenticated()){
         showLogin();

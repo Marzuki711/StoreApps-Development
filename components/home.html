@@ -264,6 +264,70 @@
             </div>
         </section>
 
+        <!-- TOTAL SALES STATUS INFORMATION (PSA): store list, click a row for the daily report by category -->
+        <section id="homeDsrSection" class="panel panel-flush dsr-panel" aria-label="Total Sales Status Information (PSA)" hidden>
+            <div class="panel-head dsr-head">
+                <div>
+                    <h3>Total Sales Status Information (PSA)</h3>
+                    <p id="homeDsrSub" class="panel-sub">MTD THROUGH —</p>
+                </div>
+                <div class="dsr-tools">
+                    <label class="mtd-search dsr-search">
+                        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                        <input id="homeDsrSearch" type="search" class="form-control" placeholder="Search Store No or Store Name" autocomplete="off" aria-label="Search stores">
+                    </label>
+                    <label class="dsr-check">
+                        <input type="checkbox" id="homeDsrExclServices">
+                        <span>Exclude Services</span>
+                    </label>
+                    <span id="homeDsrCount" class="chip">0 STORES</span>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table class="data-table dsr-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Store</th>
+                            <th scope="col">Store Name</th>
+                            <th scope="col" class="num">APSD Budget</th>
+                            <th scope="col" class="num" id="homeDsrSalesHead">APSD Sales</th>
+                            <th scope="col" class="num">APSD Customer</th>
+                        </tr>
+                    </thead>
+                    <tbody id="homeDsrBody"></tbody>
+                    <tfoot id="homeDsrFoot"></tfoot>
+                </table>
+            </div>
+        </section>
+
+        <div id="homeDsrModal" class="dsr-modal" hidden>
+            <div class="dsr-card" role="dialog" aria-modal="true" aria-labelledby="homeDsrTitle">
+                <div class="dsr-card-head">
+                    <div>
+                        <span class="dsr-eyebrow">Daily sales by category</span>
+                        <h2 id="homeDsrTitle">—</h2>
+                        <p id="homeDsrPeriod">—</p>
+                    </div>
+                    <div class="dsr-card-tools">
+                        <label class="dsr-check">
+                            <input type="checkbox" id="homeDsrExclServices2">
+                            <span>Exclude Services</span>
+                        </label>
+                        <button type="button" id="homeDsrPrint" class="dsr-btn-outline"><i class="fa-solid fa-print" aria-hidden="true"></i>Print</button>
+                        <button type="button" id="homeDsrClose" class="btn-icon" aria-label="Close report"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                <div class="dsr-kpis">
+                    <div class="dsr-kpi"><span id="homeDsrKpiSalesLabel">MTD Sales</span><strong id="homeDsrKpiSales">0.00</strong></div>
+                    <div class="dsr-kpi"><span>MTD Customer</span><strong id="homeDsrKpiCust">0</strong></div>
+                    <div class="dsr-kpi"><span id="homeDsrKpiApsdLabel">APSD Sales</span><strong id="homeDsrKpiApsd" class="is-brand">0.00</strong></div>
+                    <div class="dsr-kpi"><span>APSD Customer</span><strong id="homeDsrKpiApsdCust">0</strong></div>
+                </div>
+                <div id="homeDsrHalves"></div>
+            </div>
+        </div>
+
     </section>
 
 </div>

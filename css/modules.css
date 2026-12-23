@@ -522,3 +522,77 @@ select.sa-filter-ctl{ padding-right:34px; cursor:pointer; }
 /* ===== User Management: contact number ===== */
 .um-phone{ color:var(--text); font-weight:600; text-decoration:none; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .um-phone:hover{ color:var(--brand); text-decoration:underline; }
+
+/* ===== Dashboard › Total Sales Status Information (PSA) (js/psa-report.js) ===== */
+.dsr-panel{ margin-top:20px; }
+.dsr-panel[hidden]{ display:none; }
+.dsr-head{ flex-wrap:wrap; gap:12px; }
+.dsr-tools{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.dsr-search{ flex:1 1 240px; max-width:300px; }
+.dsr-check{ display:inline-flex; align-items:center; gap:8px; min-height:38px; padding:0 12px; border:1px solid var(--line); border-radius:10px; background:var(--surface); font-size:13.5px; font-weight:700; color:var(--text); cursor:pointer; margin:0; white-space:nowrap; }
+.dsr-check input{ width:17px; height:17px; margin:0; accent-color:var(--brand); cursor:pointer; }
+.dsr-check:has(input:checked){ border-color:var(--brand); background:var(--brand-50); }
+.dsr-table tbody .dsr-row{ cursor:pointer; }
+.dsr-table tbody .dsr-row:hover td{ background:#F2F9F5; }
+.dsr-table .num{ text-align:right; font-variant-numeric:tabular-nums; }
+.dsr-store{ border:0; background:none; padding:0; font:inherit; font-weight:700; color:var(--ink); cursor:pointer; }
+.dsr-store:hover{ color:var(--brand); text-decoration:underline; }
+.dsr-sales{ font-weight:700; }
+.dsr-sales.is-good{ color:var(--brand); }
+.dsr-sales.is-bad{ color:#B42318; }
+.dsr-table tfoot td{ background:var(--surface-2); font-weight:700; border-top:1px solid var(--line); padding:12px 16px; }
+.dsr-empty{ text-align:center; color:var(--muted); padding:24px !important; }
+
+.dsr-modal{ position:fixed; inset:0; z-index:20000; background:rgba(15,23,42,.55); display:flex; align-items:flex-start; justify-content:center; padding:32px 16px; overflow-y:auto; }
+.dsr-modal[hidden]{ display:none; }
+body.dsr-open{ overflow:hidden; }
+.dsr-card{ width:100%; max-width:1360px; background:var(--surface); border-radius:var(--r-lg); box-shadow:var(--shadow-lg); padding:24px; display:flex; flex-direction:column; gap:18px; box-sizing:border-box; }
+.dsr-card-head{ display:flex; flex-wrap:wrap; gap:14px; align-items:flex-start; justify-content:space-between; }
+.dsr-eyebrow{ font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--brand); }
+.dsr-card-head h2{ margin:4px 0 2px; font-size:24px; font-weight:900; color:var(--ink); }
+.dsr-card-head p{ margin:0; font-size:14px; color:var(--text-2); }
+.dsr-card-tools{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.dsr-card-tools .dsr-check{ min-height:44px; }
+.dsr-btn-outline{ min-height:44px; padding:0 16px; border-radius:10px; border:1px solid var(--brand); background:var(--surface); color:var(--brand); font:700 14px var(--font); display:inline-flex; align-items:center; gap:8px; cursor:pointer; }
+.dsr-btn-outline:hover{ background:var(--brand-50); }
+.dsr-kpis{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.dsr-kpi{ border:1px solid var(--line); border-radius:var(--r); padding:12px 16px; display:flex; flex-direction:column; gap:4px; }
+.dsr-kpi span{ font-size:12px; color:var(--text-2); font-weight:500; }
+.dsr-kpi strong{ font-size:22px; font-weight:900; color:var(--ink); font-variant-numeric:tabular-nums; }
+.dsr-kpi strong.is-brand{ color:var(--brand); }
+.dsr-half{ display:flex; flex-direction:column; gap:8px; }
+.dsr-half + .dsr-half{ margin-top:6px; }
+.dsr-half h4{ margin:0; font-size:13px; font-weight:700; color:var(--text-2); }
+.dsr-scroll{ overflow-x:auto; border:1px solid var(--line); border-radius:var(--r); }
+.dsr-grid{ border-collapse:separate; border-spacing:0; width:100%; min-width:1180px; font-variant-numeric:tabular-nums; }
+.dsr-grid th, .dsr-grid td{ padding:7px 8px; font-size:12px; white-space:nowrap; border-bottom:1px solid var(--line-2); color:var(--ink); }
+.dsr-grid thead th{ background:var(--surface-2); color:var(--text-2); font-weight:700; border-bottom:1px solid var(--line); }
+.dsr-grid .num{ text-align:right; }
+.dsr-grid .dsr-label{ text-align:left; position:sticky; left:0; background:var(--surface); font-weight:500; min-width:150px; z-index:1; }
+.dsr-grid thead .dsr-label{ background:var(--surface-2); }
+.dsr-grid .is-future{ color:var(--muted); }
+.dsr-grid .dsr-total{ background:#F6FBF8; font-weight:700; }
+.dsr-grid thead .dsr-total{ background:#EEF7F1; color:var(--brand); }
+.dsr-grid .dsr-sum th, .dsr-grid .dsr-sum td{ font-weight:700; }
+.dsr-grid .dsr-sum-first th, .dsr-grid .dsr-sum-first td{ border-top:2px solid #CBD5E1; }
+.dsr-grid tbody tr:last-child th, .dsr-grid tbody tr:last-child td{ border-bottom:0; }
+.dsr-grid tbody tr:hover td, .dsr-grid tbody tr:hover th{ background:#F6FBF8; }
+
+@media (max-width:760px){
+    .dsr-search{ max-width:none; flex-basis:100%; }
+    .dsr-kpis{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .dsr-card{ padding:16px; }
+    .dsr-modal{ padding:12px 8px; }
+}
+
+/* Print only the open report */
+@media print{
+    body.dsr-printing *{ visibility:hidden; }
+    body.dsr-printing #homeDsrModal, body.dsr-printing #homeDsrModal *{ visibility:visible; }
+    body.dsr-printing #homeDsrModal{ position:absolute; inset:0 auto auto 0; width:100%; background:none; padding:0; overflow:visible; }
+    body.dsr-printing .dsr-card{ box-shadow:none; max-width:none; padding:0; }
+    body.dsr-printing .dsr-card-tools{ display:none; }
+    body.dsr-printing .dsr-scroll{ overflow:visible; }
+    body.dsr-printing .dsr-grid{ min-width:0; }
+    body.dsr-printing .dsr-grid th, body.dsr-printing .dsr-grid td{ font-size:8px; padding:3px 4px; }
+}
