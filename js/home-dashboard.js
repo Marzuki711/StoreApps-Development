@@ -697,6 +697,7 @@ async function homeLoadMtdStorePerformance(selectedDate, username, role){
     const section=document.getElementById("homeMtdStorePerformance");
     if(!selectedDate || !Array.isArray(homeSalesStores) || !homeSalesStores.length){
         if(section) section.style.display="none";
+        if(typeof psaHide==="function") psaHide();
         return;
     }
 
@@ -742,6 +743,9 @@ async function homeLoadMtdStorePerformance(selectedDate, username, role){
     });
 
     homeRenderMtdStorePerformance(records,selectedDate);
+
+    /* Total Sales Status Information (PSA): same month data, by category (psa-report.js). */
+    if(typeof psaSetData==="function") psaSetData(responses,dates,mtdStores,selectedDate);
 }
 
 async function loadHomeSalesDashboard(dateOverride=""){
