@@ -663,3 +663,18 @@ body.dss-open{ overflow:hidden; }
     .dss-table input{ width:120px; }
     .dss-table th:nth-child(3), .dss-table td:nth-child(3){ display:none; }
 }
+
+/* ===== Phone fit (v3.7.2): nothing may push the page wider than the screen ===== */
+/* Grid children shrink with the screen instead of growing to their content. */
+.sa-dashboard, #homeSalesDashboard{ grid-template-columns:minmax(0, 1fr); }
+.sa-dashboard > *, #homeSalesDashboard > *, #homeContainer .panel, #homeContainer .two-col > *, #homeContainer .kpi-grid > *{ min-width:0; }
+/* Scroll boxes hold their absolutely placed bits (screen-reader labels) inside. */
+.um-table-wrap, .table-wrap, .ds-table-wrap, .dsr-scroll, .dss-table-wrap{ position:relative; }
+/* Daily Sales list toolbar on a phone: date, search, count stacked. */
+@media (max-width:700px){
+    #dailySalesContainer .ds-toolbar{ grid-template-columns:minmax(0, 1fr) !important; row-gap:12px !important; }
+    #dsDateFilterWrap{ grid-column:1 !important; grid-row:1 !important; width:100% !important; max-width:100% !important; }
+    #dsDateFilterWrap > div{ width:100% !important; max-width:100% !important; }
+    #dailySalesContainer .ds-search{ grid-column:1 !important; grid-row:2 !important; width:100% !important; }
+    #dsCount{ grid-column:1 !important; grid-row:3 !important; justify-self:end !important; }
+}
