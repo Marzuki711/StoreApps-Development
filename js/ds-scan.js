@@ -13,7 +13,7 @@
  *    categories together must equal "Total Gross Sales". "Fill the form"
  *    stays off until they match; any amount can be corrected first.
  * 5. Fill: the categories go into their fields (a category not on the
- *    report is left empty), Total Sales = sum of the categories and
+ *    report gets 0.00), Total Sales = sum of the categories and
  *    Total Merchandise Sales = Total Sales − Services.
  *
  * Auto totals also run when a category is typed by hand; Total Sales and
@@ -378,7 +378,7 @@ function dssRenderReview(){
             <td>${i + 1}&nbsp; ${dssEsc(label)}</td>
             <td class="num"><input type="text" inputmode="decimal" data-dss-key="${key}" aria-label="${dssEsc(label)} amount"
                 value="${miss ? "" : dssMoney(v).replace(/,/g, "")}" placeholder="${miss ? "Not on report" : ""}"></td>
-            <td class="dss-field">${dssEsc(field)}${miss ? " (left empty)" : ""}</td>
+            <td class="dss-field">${dssEsc(field)}${miss ? " (0.00)" : ""}</td>
         </tr>`;
     }).join("");
 
@@ -454,7 +454,8 @@ function dsScanApply(){
     DSS_CATS.forEach(([key, , id]) => {
         const el = dssEl(id);
         if(!el) return;
-        el.value = vals[key] === undefined ? "" : vals[key].toFixed(2);
+        /* Not on the report: 0.00 */
+        el.value = vals[key] === undefined ? "0.00" : vals[key].toFixed(2);
         el.classList.toggle("ds-scanned", vals[key] !== undefined);
     });
     dssRecalc("category");

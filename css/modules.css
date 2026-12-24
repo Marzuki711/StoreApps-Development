@@ -603,7 +603,7 @@ body.dsr-open{ overflow:hidden; }
 
 
 /* ===== Daily Sales › Scan PSA Report (js/ds-scan.js) ===== */
-.ds-section-head{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.ds-section-head{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:22px 0 16px; }
 .ds-section-head .ds-section-title{ margin:0 auto 0 0; }
 .ds-section-head .ds-scan-btn{ min-height:44px; padding:0 16px; border:0 !important; border-radius:10px; background:var(--brand) !important; color:#FFFFFF !important; font:700 14px var(--font); display:inline-flex; align-items:center; gap:8px; cursor:pointer; }
 .ds-section-head .ds-scan-btn:hover{ background:var(--brand-600) !important; }
