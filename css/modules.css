@@ -601,3 +601,65 @@ body.dsr-open{ overflow:hidden; }
     body.dsr-printing *{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 }
 
+
+/* ===== Daily Sales › Scan PSA Report (js/ds-scan.js) ===== */
+.ds-section-head{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.ds-section-head .ds-section-title{ margin:0 auto 0 0; }
+.ds-section-head .ds-scan-btn{ min-height:44px; padding:0 16px; border:0 !important; border-radius:10px; background:var(--brand) !important; color:#FFFFFF !important; font:700 14px var(--font); display:inline-flex; align-items:center; gap:8px; cursor:pointer; }
+.ds-section-head .ds-scan-btn:hover{ background:var(--brand-600) !important; }
+.ds-scan-count{ padding:6px 12px; border-radius:999px; background:var(--brand-50); border:1px solid #B7E1C6; color:#0B5A2C; font-size:13px; font-weight:700; }
+.ds-scan-count[hidden]{ display:none; }
+.ds-field input.ds-scanned{ border-color:#86C9A0 !important; background:#F6FBF8 !important; }
+
+.dss-modal{ position:fixed; inset:0; z-index:20000; background:rgba(15,23,42,.6); display:flex; align-items:flex-start; justify-content:center; padding:24px 12px; overflow-y:auto; }
+.dss-modal[hidden]{ display:none; }
+body.dss-open{ overflow:hidden; }
+.dss-card{ width:100%; max-width:720px; background:var(--surface); border-radius:var(--r-lg); box-shadow:var(--shadow-lg); padding:18px 20px 20px; box-sizing:border-box; display:flex; flex-direction:column; gap:14px; }
+.dss-head{ display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.dss-head h2{ margin:0; font-size:18px; font-weight:900; color:var(--ink); }
+.dss-x{ width:44px; height:44px; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--text-2); cursor:pointer; font-size:16px; }
+.dss-step{ display:flex; flex-direction:column; gap:14px; }
+.dss-step[hidden]{ display:none; }
+.dss-view{ position:relative; width:100%; aspect-ratio:4 / 3; max-height:62vh; background:#0B1220; border-radius:12px; overflow:hidden; }
+.dss-view video{ width:100%; height:100%; object-fit:cover; display:block; }
+.dss-frame{ position:absolute; inset:7% 6%; border:3px solid #4ADE80; border-radius:10px; box-shadow:0 0 0 999px rgba(0,0,0,.35); pointer-events:none; }
+.dss-cam-msg{ position:absolute; left:12px; right:12px; bottom:12px; margin:0; padding:10px 12px; border-radius:10px; background:#FFFFFF; color:#991B1B; font-size:13px; font-weight:500; }
+.dss-cam-msg[hidden]{ display:none; }
+.dss-hint{ margin:0; text-align:center; font-size:13px; color:var(--text-2); }
+.dss-actions{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; }
+.dss-center{ justify-content:center; }
+.dss-btn{ min-height:44px; padding:0 18px; border-radius:10px; font:700 14px var(--font); display:inline-flex; align-items:center; gap:8px; cursor:pointer; margin:0; box-sizing:border-box; }
+.dss-btn-ghost{ border:1px solid var(--line); background:var(--surface); color:var(--ink); }
+.dss-btn-go{ border:0; background:#16A34A; color:#FFFFFF; }
+.dss-btn-primary{ border:0; background:var(--brand); color:#FFFFFF; }
+.dss-btn:disabled{ background:#94A3B8; cursor:not-allowed; }
+.dss-busy{ align-items:center; padding:48px 0; }
+.dss-busy p{ margin:0; font-size:14px; color:var(--text-2); font-weight:500; }
+.dss-spin{ width:40px; height:40px; border-radius:50%; border:4px solid var(--brand-100); border-top-color:var(--brand); animation:dss-spin 0.9s linear infinite; }
+@keyframes dss-spin{ to{ transform:rotate(360deg); } }
+@media (prefers-reduced-motion: reduce){ .dss-spin{ animation-duration:3s; } }
+.dss-sub{ margin:0; font-size:13px; color:var(--text-2); }
+.dss-chips{ display:flex; flex-wrap:wrap; gap:8px; }
+.dss-chips[hidden]{ display:none; }
+.dss-chip{ padding:6px 10px; border-radius:999px; font-size:13px; font-weight:700; }
+.dss-chip.is-ok{ background:var(--brand-50); color:#0B5A2C; }
+.dss-chip.is-warn{ background:#FFF7E6; color:#92400E; }
+.dss-table-wrap{ overflow-x:auto; border:1px solid var(--line); border-radius:var(--r); }
+.dss-table{ width:100%; border-collapse:separate; border-spacing:0; font-variant-numeric:tabular-nums; }
+.dss-table th, .dss-table td{ padding:7px 12px; font-size:14px; border-bottom:1px solid var(--line-2); text-align:left; color:var(--ink); white-space:nowrap; }
+.dss-table thead th{ font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--text-2); background:var(--surface-2); font-weight:700; }
+.dss-table .num{ text-align:right; }
+.dss-table tbody tr:last-child td{ border-bottom:0; }
+.dss-table input{ width:130px; height:38px; border:1px solid var(--line); border-radius:8px; padding:0 10px; text-align:right; font:500 14px var(--font); color:var(--ink); box-sizing:border-box; }
+.dss-table input:focus{ outline:2px solid var(--brand); outline-offset:1px; }
+.dss-table .is-missing td:first-child{ color:var(--muted); }
+.dss-field{ color:var(--text-2) !important; font-size:13px !important; }
+.dss-check{ display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 14px; border-radius:10px; font-size:14px; }
+.dss-check.is-ok{ background:var(--brand-50); border:1px solid #B7E1C6; color:#0B5A2C; }
+.dss-check.is-bad{ background:#FEF2F2; border:1px solid #FCA5A5; color:#991B1B; }
+@media (max-width:560px){
+    .dss-card{ padding:14px; }
+    .dss-table th, .dss-table td{ padding:6px 8px; }
+    .dss-table input{ width:120px; }
+    .dss-table th:nth-child(3), .dss-table td:nth-child(3){ display:none; }
+}

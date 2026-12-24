@@ -109,7 +109,14 @@
             </div>
         </div>
 
-        <div class="ds-section-title">Sales Information</div>
+        <div class="ds-section-head">
+            <div class="ds-section-title">Sales Information</div>
+            <span id="dsScanCount" class="ds-scan-count" role="status" hidden></span>
+            <button type="button" id="dsScanBtn" class="ds-scan-btn" onclick="dsScanOpen()">
+                <i class="fa-solid fa-camera" aria-hidden="true"></i>
+                Scan PSA Report
+            </button>
+        </div>
 
         <div class="ds-grid ds-grid-4">
             <div class="ds-field">
@@ -187,6 +194,56 @@
             <div class="ds-field">
                 <label>Percentage</label>
                 <input id="dsPercentage" type="text" readonly>
+            </div>
+        </div>
+
+        <!-- Scan PSA Report (js/ds-scan.js): camera, then check the amounts before they fill the form -->
+        <div id="dsScanModal" class="dss-modal" hidden>
+            <div class="dss-card" role="dialog" aria-modal="true" aria-labelledby="dsScanTitle">
+                <div class="dss-head">
+                    <h2 id="dsScanTitle">Scan PSA Report</h2>
+                    <button type="button" class="dss-x" onclick="dsScanClose()" aria-label="Close scan"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                </div>
+
+                <!-- step: camera -->
+                <div id="dssCam" class="dss-step">
+                    <div class="dss-view">
+                        <video id="dssVideo" playsinline muted autoplay></video>
+                        <div class="dss-frame" aria-hidden="true"></div>
+                        <p id="dssCamMsg" class="dss-cam-msg" hidden></p>
+                    </div>
+                    <p class="dss-hint">Fit the PSA Report table inside the green frame. Hold the phone flat, with good light.</p>
+                    <div class="dss-actions dss-center">
+                        <label class="dss-btn dss-btn-ghost">
+                            <i class="fa-solid fa-image" aria-hidden="true"></i> Upload photo
+                            <input id="dssFile" type="file" accept="image/*" hidden>
+                        </label>
+                        <button type="button" id="dssCapture" class="dss-btn dss-btn-go"><i class="fa-solid fa-camera" aria-hidden="true"></i> Capture</button>
+                    </div>
+                </div>
+
+                <!-- step: reading -->
+                <div id="dssBusy" class="dss-step dss-busy" hidden>
+                    <div class="dss-spin" aria-hidden="true"></div>
+                    <p id="dssBusyMsg" role="status">Reading the report…</p>
+                </div>
+
+                <!-- step: check amounts -->
+                <div id="dssReview" class="dss-step" hidden>
+                    <p class="dss-sub">Read from the <strong>Total</strong> column. Correct any amount before filling the form.</p>
+                    <div id="dssChips" class="dss-chips"></div>
+                    <div class="dss-table-wrap">
+                        <table class="dss-table">
+                            <thead><tr><th scope="col">Category on report</th><th scope="col" class="num">Amount</th><th scope="col">Goes to field</th></tr></thead>
+                            <tbody id="dssRows"></tbody>
+                        </table>
+                    </div>
+                    <div id="dssCheck" class="dss-check" role="status"></div>
+                    <div class="dss-actions">
+                        <button type="button" class="dss-btn dss-btn-ghost dss-dark" onclick="dsScanAgain()"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Scan again</button>
+                        <button type="button" id="dssApply" class="dss-btn dss-btn-primary" onclick="dsScanApply()">Fill the form</button>
+                    </div>
+                </div>
             </div>
         </div>
 
