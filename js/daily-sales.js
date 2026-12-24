@@ -783,7 +783,8 @@ function dsEnsureDateFilter() {
 
     /* Responsive UI only: keep date/search fully inside the card. */
     const dsApplyDateResponsiveLayout = function () {
-        const mobile = window.innerWidth <= 700;
+        /* matchMedia follows the screen; innerWidth grows with anything too wide on a phone. */
+        const mobile = window.matchMedia("(max-width: 700px)").matches;
         if (mobile) {
             toolbar.style.gridTemplateColumns = "minmax(0, 1fr)";
             toolbar.style.rowGap = "12px";
@@ -1155,7 +1156,8 @@ function dsEnsureDateFilter() {
     }
 
     const dsApplyDateElementResponsiveLayout = function () {
-        const mobile = window.innerWidth <= 700;
+        /* matchMedia follows the screen; innerWidth grows with anything too wide on a phone. */
+        const mobile = window.matchMedia("(max-width: 700px)").matches;
         if (mobile) {
             filter.style.gridColumn = "1";
             filter.style.gridRow = "1";
