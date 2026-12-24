@@ -1515,6 +1515,8 @@ function dsOpenEdit(id) {
 
     dsSetFormLabels();
 
+    if (typeof dsScanReset === "function") dsScanReset();
+
     if (!dsHasAccess()) {
         return;
     }
@@ -1684,6 +1686,8 @@ function dsResetFields() {
         "dsPercentage",
         "0.00%"
     );
+
+    if (typeof dsScanReset === "function") dsScanReset();
 }
 
 
