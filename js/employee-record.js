@@ -145,7 +145,7 @@ async function erLoad(){
 
 function erRenderMessage(html, isError){
     const body = erEl("erBody");
-    if(body) body.innerHTML = `<tr><td colspan="10" class="er-empty${isError ? " is-error" : ""}">${html}</td></tr>`;
+    if(body) body.innerHTML = `<tr><td colspan="9" class="er-empty${isError ? " is-error" : ""}">${html}</td></tr>`;
     const count = erEl("erCount");
     if(count) count.textContent = "";
 }
@@ -196,17 +196,16 @@ function erRender(){
     body.innerHTML = rows.length ? rows.map(r => `
         <tr>
             <td class="er-no">${erEsc(r.employeeNo)}</td>
-            <td>${erEsc(r.employeeName)}</td>
+            <td class="er-name">${erEsc(r.employeeName)}</td>
             <td>${r.position ? `<span class="er-pos">${erEsc(r.position)}</span>` : ""}</td>
             <td>${erEsc(r.branchCode)}</td>
             <td>${erEsc(r.sectionCode)}</td>
-            <td>${erEsc(r.superiorName) || "—"}</td>
+            <td class="er-name">${erEsc(r.superiorName) || "—"}</td>
             <td>${erEsc(r.dateJoined)}</td>
             <td>${erEsc(r.birthDate)}</td>
             <td><span class="er-status">${erEsc(erStatusText(r.employeeStatus))}</span></td>
-            <td>${erEsc(r.mobileNo)}</td>
         </tr>`).join("")
-        : `<tr><td colspan="10" class="er-empty">No employees match this search.</td></tr>`;
+        : `<tr><td colspan="9" class="er-empty">No employees match this search.</td></tr>`;
 
     erEl("erCount").textContent = `${rows.length.toLocaleString("en-US")} of ${erRecords.length.toLocaleString("en-US")} employees`;
 }
