@@ -15,6 +15,7 @@ const APP_VIEWS = {
     "daily-sales":     { container: "dailySalesContainer",     title: "Daily Sales",     permission: "daily_sales" },
     "manual-ot":       { container: "otModule",                title: "Manual OT Claim", permission: "manual_ot" },
     "attendance":      { container: "attendanceContainer",     title: "Attendance",      permission: "attendance" },
+    "employee-record": { container: "employeeRecordContainer", title: "Employee Record", permission: "employee_database" },
     "user-management": { container: "userManagementContainer", title: "User Management", permission: "user_management" }
 };
 
@@ -32,6 +33,7 @@ function showLogin(){
     if(shell) shell.hidden = true;
     if(login) login.style.display = "block";
     if(typeof psaClose === "function") psaClose();
+    if(typeof erClose === "function") erClose();
 
     appCurrentView = "";
     document.body.classList.remove("is-authenticated");
@@ -53,6 +55,7 @@ function showView(name){
 
     /* Dashboard › PSA report overlay sits on <body>: close it when leaving. */
     if(typeof psaClose === "function") psaClose();
+    if(typeof erClose === "function") erClose();
 
     if(!appIsAuthenticated()){
         showLogin();
@@ -199,6 +202,7 @@ function initRouter(){
                 "daily-sales": () => typeof openDailySales === "function" && openDailySales(),
                 "manual-ot": openManualOT,
                 "attendance": () => typeof openAttendance === "function" && openAttendance(),
+                "employee-record": () => typeof openEmployeeRecord === "function" && openEmployeeRecord(),
                 "user-management": openUserManagement
             })[target]?.();
             return;

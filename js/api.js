@@ -7,7 +7,7 @@ const API_TIMEOUT_MS = 20000;
 /* Saves get longer: Apps Script often finishes after a short timeout, and a
    retry then created the same claim twice. */
 const API_WRITE_TIMEOUT_MS = 90000;
-const API_WRITE_ACTIONS = ["saveData", "saveUser"];
+const API_WRITE_ACTIONS = ["saveData", "saveUser", "saveEmployeeRecords"];
 
 /*
  * Parse an Apps Script response. When the Web App is not deployed for

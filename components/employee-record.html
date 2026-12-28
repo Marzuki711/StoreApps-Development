@@ -1,0 +1,109 @@
+<!-- =========================================================
+     STORE APPS — EMPLOYEE › EMPLOYEE RECORD (v3.8.0)
+     Logic: js/employee-record.js · Styles: css/modules.css (er-*)
+     ========================================================= -->
+<div class="er-page">
+
+    <div class="page-head">
+        <div>
+            <h1 class="page-title">Employee Record</h1>
+            <p class="page-sub" id="erMeta">Saved in the <strong>Employee Database</strong> sheet</p>
+        </div>
+        <div class="page-actions">
+            <button type="button" id="erImportBtn" class="btn-primary">
+                <i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>Import Excel
+            </button>
+            <input type="file" id="erFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+        </div>
+    </div>
+
+    <div class="kpi-grid er-kpis">
+        <article class="kpi kpi-green">
+            <div class="kpi-top"><span class="kpi-title">Employees</span></div>
+            <strong class="kpi-value" id="erKpiTotal">0</strong>
+        </article>
+        <article class="kpi kpi-blue">
+            <div class="kpi-top"><span class="kpi-title">Store staff</span></div>
+            <strong class="kpi-value" id="erKpiStore">0</strong>
+        </article>
+        <article class="kpi kpi-amber">
+            <div class="kpi-top"><span class="kpi-title">Foreign workers</span></div>
+            <strong class="kpi-value" id="erKpiFw">0</strong>
+        </article>
+        <article class="kpi er-kpi-purple">
+            <div class="kpi-top"><span class="kpi-title">Supervisors (SV/ASV)</span></div>
+            <strong class="kpi-value" id="erKpiSv">0</strong>
+        </article>
+    </div>
+
+    <section class="panel panel-flush er-panel" aria-label="Employees">
+        <div class="er-toolbar">
+            <label class="sa-filter-ctl sa-filter-search er-search">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input type="search" id="erSearch" placeholder="Search name, Employee No, Section" autocomplete="off" aria-label="Search employees">
+            </label>
+            <div class="er-chips" id="erChips" role="group" aria-label="Position filter"></div>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table er-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Employee No</th>
+                        <th scope="col">Employee Name</th>
+                        <th scope="col">Position</th>
+                        <th scope="col">Branch</th>
+                        <th scope="col">Section Code</th>
+                        <th scope="col">Superior Name</th>
+                        <th scope="col">OM</th>
+                        <th scope="col">FM</th>
+                        <th scope="col">Date Joined</th>
+                        <th scope="col">Mobile No</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                </thead>
+                <tbody id="erBody"></tbody>
+            </table>
+        </div>
+        <div class="er-foot" id="erCount" aria-live="polite"></div>
+    </section>
+
+    <!-- IMPORT PREVIEW (moved to <body> when opened) -->
+    <div id="erModal" class="er-modal" hidden>
+        <div class="er-dialog" role="dialog" aria-modal="true" aria-labelledby="erModalTitle">
+            <div class="er-dialog-head">
+                <div>
+                    <h2 id="erModalTitle">Import Employee File</h2>
+                    <p id="erModalFile"></p>
+                </div>
+                <button type="button" class="er-close" id="erModalClose" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            <div class="er-sum">
+                <div><span>New (added)</span><strong class="is-new" id="erSumNew">0</strong></div>
+                <div><span>Already saved (replaced)</span><strong id="erSumReplace">0</strong></div>
+                <div><span>Not in this file (kept as is)</span><strong id="erSumKeep">0</strong></div>
+            </div>
+            <div class="table-wrap er-preview-wrap">
+                <table class="data-table er-preview">
+                    <thead>
+                        <tr>
+                            <th scope="col">Employee No</th>
+                            <th scope="col">Employee Name</th>
+                            <th scope="col">Position</th>
+                            <th scope="col">Section Code</th>
+                            <th scope="col">Superior Name</th>
+                            <th scope="col">OM</th>
+                            <th scope="col">FM</th>
+                            <th scope="col">Result</th>
+                        </tr>
+                    </thead>
+                    <tbody id="erPreviewBody"></tbody>
+                </table>
+            </div>
+            <div class="er-dialog-actions">
+                <button type="button" class="btn-ghost" id="erCancel">Cancel</button>
+                <button type="button" class="btn-primary" id="erSave">Save to Employee Database</button>
+            </div>
+        </div>
+    </div>
+
+</div>
