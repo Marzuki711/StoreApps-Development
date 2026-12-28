@@ -420,6 +420,23 @@ case "getOtClaims":
     .setMimeType(ContentService.MimeType.JSON);
 
 
+/* ==========================
+   EMPLOYEE RECORD (EmployeeRecord.gs)
+========================== */
+
+case "getEmployeeRecords":
+
+  return ContentService
+    .createTextOutput(JSON.stringify(getEmployeeRecords(request.data)))
+    .setMimeType(ContentService.MimeType.JSON);
+
+case "saveEmployeeRecords":
+
+  return ContentService
+    .createTextOutput(JSON.stringify(saveEmployeeRecords(request.data)))
+    .setMimeType(ContentService.MimeType.JSON);
+
+
 default:
 
   return ContentService

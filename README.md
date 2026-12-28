@@ -2,6 +2,14 @@
 
 Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, Management dashboard and User Management. Static front end (GitHub Pages / any static host) talking to two Google Apps Script Web Apps.
 
+## Version 3.8.0 — Employee Record
+
+- New page **Employee › Employee Record** (permission column **Employee Database** in the `Permissions` sheet; Admin always). The "Employee" menu label shows when the user has Attendance or Employee Database.
+- **Import Excel** reads the HR Profile export in the browser and shows a preview: New (added), Already saved (replaced), Not in this file (kept as is). **Save to Employee Database** writes to the `Employee Database` sheet, matched by Employee No.
+- On import: Position = short name of Position Code (OPS02 OM, OPS66 SV1, OPS73 SV2, OPS67 ASV, OPS68 CM, OPS08 SM, OPS09 ASM, OPS15 PT, OPS52 FW, OPS71 FC, OPS62 SC); Section Code = the number after the last "-", 4 digits (FM208-735 → 0735, CS-3428 → 3428, NA stays NA); Superior Name = Employee Name of Superior No; OM = Employee Name of the OM above the employee; FM = the saved FM, else REPORT PORTAL ADMIN.
+- Columns A–F of `Employee Database` stay Section Code, Employee No, Employee Name, Position, OM, FM, so Manual OT's Employee ID search keeps working (its cache is cleared on save). The other fields are written under their own headers; other columns are not touched.
+- Apps Script: add `docs/apps-script/EmployeeRecord.gs`, the two `case`s in `doPost` (`getEmployeeRecords`, `saveEmployeeRecords`, see `Code.gs`) and deploy a new version.
+
 ## Version 3.5.1 — Attendance permission
 
 - The Attendance page and its "Employee" menu section now use their own **Attendance** permission (column "Attendance" in the `Permissions` sheet) in place of Employee Database. Admins keep full access.

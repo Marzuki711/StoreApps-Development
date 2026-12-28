@@ -689,3 +689,64 @@ body.dss-open{ overflow:hidden; }
     body .kpi-value{ font-size:min(22px, 5.6vw); line-height:1.2; white-space:nowrap; }
     body .kpi-foot{ font-size:min(12px, 3.4vw); line-height:1.35; }
 }
+
+/* =========================================================
+   EMPLOYEE › EMPLOYEE RECORD (v3.8.0) — js/employee-record.js
+   ========================================================= */
+.er-page{ display:flex; flex-direction:column; gap:18px; }
+.er-page .page-head{ margin-bottom:0; }
+.er-page .page-sub{ overflow-wrap:anywhere; }
+.er-kpis{ grid-template-columns:repeat(4,minmax(0,1fr)); }
+.er-kpi-purple{ --kpi-color:#7C3AED; --kpi-tint:#F3E8FF; }
+.er-panel{ overflow:hidden; }
+.er-toolbar{ display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; padding:16px 18px; border-bottom:1px solid var(--line); }
+.er-search{ flex:0 1 340px; }
+.er-chips{ display:flex; flex-wrap:wrap; gap:8px; }
+.er-chip{ min-height:38px; min-width:44px; padding:0 14px; border-radius:999px; border:1px solid var(--line); background:var(--surface); color:var(--text-2); font:700 13px var(--font); cursor:pointer; }
+.er-chip:hover{ border-color:var(--brand); color:var(--brand); }
+.er-chip.is-on{ background:var(--brand); border-color:var(--brand); color:#FFFFFF; }
+.er-chip:focus-visible{ outline:none; box-shadow:0 0 0 3px var(--ring); }
+.er-table{ min-width:1180px; }
+.er-table td,.er-preview td{ white-space:nowrap; }
+.er-no{ font-weight:700; color:var(--ink); }
+.er-muted{ color:var(--text-2) !important; }
+.er-pos{ display:inline-block; padding:3px 9px; border-radius:999px; background:#EEF7F1; color:#0B5A2C; font-weight:700; font-size:12px; }
+.er-status{ color:#0B5A2C; font-weight:700; }
+.er-empty{ padding:28px 18px !important; text-align:center; color:var(--text-2); white-space:normal !important; }
+.er-empty.is-error{ color:#B42318; }
+.er-foot{ padding:12px 18px; font-size:13px; color:var(--text-2); border-top:1px solid var(--line); }
+.er-foot:empty{ display:none; }
+
+.er-modal{ position:fixed; inset:0; z-index:20000; background:rgba(15,23,42,.6); display:flex; align-items:flex-start; justify-content:center; padding:40px 16px; overflow-y:auto; }
+.er-modal[hidden]{ display:none; }
+body.er-modal-open{ overflow:hidden; }
+.er-dialog{ width:100%; max-width:980px; background:var(--surface); border-radius:16px; box-shadow:var(--shadow-lg); padding:20px 22px; display:flex; flex-direction:column; gap:14px; box-sizing:border-box; }
+.er-dialog-head{ display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.er-dialog-head h2{ margin:0; font-size:18px; font-weight:900; color:var(--ink); }
+.er-dialog-head p{ margin:4px 0 0; font-size:13px; color:var(--text-2); overflow-wrap:anywhere; }
+.er-close{ flex:none; width:44px; height:44px; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--ink); font-size:16px; cursor:pointer; }
+.er-close:hover{ background:var(--surface-2); }
+.er-sum{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.er-sum > div{ border:1px solid var(--line); border-radius:12px; padding:10px 14px; display:flex; flex-direction:column; gap:2px; }
+.er-sum span{ font-size:12px; color:var(--text-2); }
+.er-sum strong{ font-size:22px; font-weight:900; color:var(--ink); }
+.er-sum strong.is-new{ color:var(--brand); }
+.er-preview-wrap{ border:1px solid var(--line); border-radius:12px; max-height:52vh; overflow:auto; }
+.er-preview{ min-width:900px; }
+.er-preview thead th{ position:sticky; top:0; z-index:1; }
+.er-result{ display:inline-block; padding:3px 9px; border-radius:999px; font-weight:700; font-size:12px; }
+.er-result.is-new{ background:#EEF7F1; color:#0B5A2C; }
+.er-result.is-replace{ background:#EFF4FF; color:#1D4ED8; }
+.er-dialog-actions{ display:flex; justify-content:flex-end; flex-wrap:wrap; gap:10px; }
+.er-dialog-actions button{ min-height:44px; }
+
+@media (max-width:700px){
+    .er-kpis{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .er-search{ flex:1 1 100%; }
+    .er-modal{ padding:12px 8px; }
+    .er-dialog{ padding:16px 14px; }
+    .er-sum{ grid-template-columns:minmax(0,1fr); gap:8px; }
+    .er-sum > div{ flex-direction:row; align-items:center; justify-content:space-between; }
+    .er-sum strong{ font-size:18px; }
+    .er-dialog-actions button{ flex:1 1 0; }
+}

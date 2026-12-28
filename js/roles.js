@@ -161,6 +161,11 @@ function getUserPermissions(){
 
 function hasPermission(permission){
 
+    /* "a|b" = allowed when the user has any of them (e.g. a menu section label). */
+    if(String(permission || "").includes("|")){
+        return String(permission).split("|").some(p => hasPermission(p));
+    }
+
     const key =
         normalizePermissionName(permission);
 
