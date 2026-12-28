@@ -1,12 +1,13 @@
 /*************************************************
  * STORE APPS
- * headcount.js (v3.9.0)
+ * headcount.js (v3.9.1)
  *
  * Employee › Headcount.
  * Per store: SV (SV1+SV2), ASV, CM, PT, FW from Employee Record, Store Name,
  * Operating Hours and HC Required from the "Store Profile" sheet
  * (Apps Script action getHeadcount, docs/apps-script/Headcount.gs), and
- * Sales APSD of last full month from Daily Sales.
+ * Sales APSD of this month (1st to the latest day with data) from Daily Sales.
+ * Click a store row to see its employees under it.
  *
  * Total FTE = SV + ASV + CM + PT × 0.5 + FW × 1.5
  * Difference = Total FTE − HC Required
@@ -29,7 +30,9 @@ let hcLoaded = false;
 let hcLoading = false;
 let hcQuery = "";
 let hcFilter = "All";
-let hcSort = { key: "fte", dir: 1 };
+let hcSort = { key: "storeNo", dir: 1 };
+let hcOpen = new Set();
+const HC_EMP_ORDER = { SV1: 0, SV2: 1, SV: 1, ASV: 2, CM: 3, PT: 4, FW: 5 };
 let hcApsd = null;            /* { storeNo: apsd } once loaded, {} on failure */
 let hcApsdMonth = "";
 let hcApsdToken = 0;
@@ -67,6 +70,7 @@ function hcUser(){
 function hcBuildRows(res){
     const stores = Array.isArray(res?.stores) ? res.stores : [];
     const counts = res?.counts && typeof res.counts === "object" ? res.counts : {};
+    const staff = res?.employees && typeof res.employees === "object" ? res.employees : {};
     const map = new Map();
 
     stores.forEach(s => {
@@ -85,6 +89,10 @@ function hcBuildRows(res){
         row.fte = HC_POSITIONS.reduce((a, p) => a + row[p] * HC_WEIGHT[p], 0);
         row.diff = row.req == null ? null : row.fte - row.req;
         row.critical = row.fte < HC_CRITICAL_BELOW;
+        const list = Object.keys(staff).filter(k => hcKey(k) === row.storeNo).flatMap(k => Array.isArray(staff[k]) ? staff[k] : []);
+        row.emps = list.slice().sort((a, b) =>
+            (HC_EMP_ORDER[String(a.positionCode).toUpperCase()] ?? 9) - (HC_EMP_ORDER[String(b.positionCode).toUpperCase()] ?? 9) ||
+            String(a.employeeNo).localeCompare(String(b.employeeNo)));
         return row;
     });
 }
@@ -127,15 +135,22 @@ async function hcLoad(){
     }
 }
 
-/* Last full month: first and last day as YYYY-MM-DD. */
-function hcLastMonth(today){
+/* This month: the 1st up to today, as YYYY-MM-DD. */
+function hcThisMonth(today){
     const d = today ? new Date(today) : new Date();
-    const first = new Date(d.getFullYear(), d.getMonth() - 1, 1);
-    const days = new Date(d.getFullYear(), d.getMonth(), 0).getDate();
     const pad = n => String(n).padStart(2, "0");
     const dates = [];
-    for(let i = 1; i <= days; i++) dates.push(`${first.getFullYear()}-${pad(first.getMonth() + 1)}-${pad(i)}`);
-    return { dates, label: first.toLocaleString("en-US", { month: "long", year: "numeric" }) };
+    for(let i = 1; i <= d.getDate(); i++) dates.push(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(i)}`);
+    return { dates, label: d.toLocaleString("en-US", { month: "long", year: "numeric" }), short: d.toLocaleString("en-US", { month: "short" }) };
+}
+
+/* Last day (1–31) of the month that has any sales row. */
+function hcLastDataDay(responses){
+    let last = 0;
+    (Array.isArray(responses) ? responses : []).forEach((res, i) => {
+        if(res?.status && Array.isArray(res.rows) && res.rows.length) last = i + 1;
+    });
+    return last;
 }
 
 /* APSD per store = sales of the month ÷ days the store has sales data. */
@@ -157,10 +172,11 @@ function hcApsdFrom(responses){
 }
 
 async function hcLoadApsd(){
-    const month = hcLastMonth();
-    hcApsdMonth = month.label;
-    if(hcApsd && hcApsd._month === month.label) return;
-    if(typeof callDailySalesAPI !== "function"){ hcApsd = { _month: month.label }; hcRender(); return; }
+    const month = hcThisMonth();
+    const stamp = month.dates[month.dates.length - 1];
+    if(hcApsd && hcApsd._stamp === stamp) return;
+    if(!hcApsdMonth) hcApsdMonth = month.label;
+    if(typeof callDailySalesAPI !== "function"){ hcApsd = { _stamp: stamp }; hcRender(); return; }
 
     const token = ++hcApsdToken;
     hcApsd = null;
@@ -175,7 +191,9 @@ async function hcLoadApsd(){
     }catch(e){ responses = []; }
 
     if(token !== hcApsdToken) return;
-    hcApsd = { ...hcApsdFrom(responses), _month: month.label };
+    const last = hcLastDataDay(responses);
+    hcApsdMonth = last ? `${month.label} (1–${last} ${month.short})` : month.label;
+    hcApsd = { ...hcApsdFrom(responses), _stamp: stamp };
     hcRender();
 }
 
@@ -264,9 +282,11 @@ function hcRender(){
     const zero = n => n === 0 ? `<span class="hc-zero">0</span>` : n;
 
     if(body){
-        body.innerHTML = rows.length ? rows.map(r => `
-            <tr>
-                <td class="hc-no">${hcEsc(r.storeNo)}</td>
+        body.innerHTML = rows.length ? rows.map(r => {
+            const open = hcOpen.has(r.storeNo);
+            return `
+            <tr class="hc-row${open ? " is-open" : ""}" data-hc-store="${hcEsc(r.storeNo)}">
+                <td class="hc-no"><button type="button" class="hc-toggle" aria-expanded="${open}" aria-label="Show employees of store ${hcEsc(r.storeNo)}"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i>${hcEsc(r.storeNo)}</button></td>
                 <td>${hcEsc(r.storeName) || '<span class="hc-muted">–</span>'}</td>
                 <td class="hc-muted">${hcEsc(r.oh) || "–"}</td>
                 ${HC_POSITIONS.map(p => `<td class="ctr">${zero(r[p])}</td>`).join("")}
@@ -276,7 +296,8 @@ function hcRender(){
                 <td class="num hc-strong">${r.diff == null ? '<span class="hc-muted">–</span>' : diffText(r.diff)}</td>
                 <td class="num"><span class="hc-badge ${r.critical ? "is-crit" : "is-ok"}">${r.critical ? "Critical" : "Non Critical"}</span></td>
                 <td class="num">${apsdCell(r)}</td>
-            </tr>`).join("")
+            </tr>${open ? hcDetailRow(r) : ""}`;
+        }).join("")
             : `<tr><td colspan="${HC_COLUMNS.length}" class="er-empty">No stores found.</td></tr>`;
     }
 
@@ -300,6 +321,29 @@ function hcRender(){
     }
 }
 
+function hcDetailRow(r){
+    const dash = v => hcEsc(v) || '<span class="hc-muted">–</span>';
+    const list = r.emps || [];
+    const rows = list.length ? list.map(e => `
+        <tr>
+            <td class="hc-muted">${dash(e.sectionCode)}</td>
+            <td class="hc-no">${dash(e.employeeNo)}</td>
+            <td class="hc-wrap">${dash(e.employeeName)}</td>
+            <td>${e.positionCode ? `<span class="er-pos">${hcEsc(e.positionCode)}</span>` : dash("")}</td>
+            <td class="hc-wrap hc-muted">${dash(e.superiorName)}</td>
+            <td>${dash(e.dateJoined)}</td>
+            <td>${dash(e.mobileNo)}</td>
+            <td class="er-status">${dash(e.employeeStatus)}</td>
+        </tr>`).join("")
+        : `<tr><td colspan="8" class="er-empty">No employees in Employee Record for this store.</td></tr>`;
+    return `<tr class="hc-detail"><td colspan="${HC_COLUMNS.length}">
+        <table class="hc-emp">
+            <thead><tr><th scope="col">Section</th><th scope="col">Employee No</th><th scope="col">Employee Name</th><th scope="col">Position</th><th scope="col">Superior Name</th><th scope="col">Date Joined</th><th scope="col">Mobile No</th><th scope="col">Status</th></tr></thead>
+            <tbody>${rows}</tbody>
+        </table>
+    </td></tr>`;
+}
+
 /* ==========================================
    EVENTS
 ========================================== */
@@ -315,6 +359,14 @@ function initHeadcount(){
     page.addEventListener("click", e => {
         const chip = e.target.closest("[data-hc-filter]");
         if(chip){ hcFilter = chip.getAttribute("data-hc-filter"); hcRender(); return; }
+        const row = e.target.closest("tr.hc-row");
+        if(row){
+            const key = row.getAttribute("data-hc-store");
+            if(hcOpen.has(key)) hcOpen.delete(key); else hcOpen.add(key);
+            hcRender();
+            page.querySelector(`tr.hc-row[data-hc-store="${key}"] .hc-toggle`)?.focus();
+            return;
+        }
         const th = e.target.closest("th[data-hc-sort]");
         if(th){
             const key = th.getAttribute("data-hc-sort");
@@ -332,5 +384,5 @@ function openHeadcount(){
 }
 
 if(typeof module !== "undefined" && module.exports){
-    module.exports = { hcBuildRows, hcApsdFrom, hcLastMonth, hcKey };
+    module.exports = { hcBuildRows, hcApsdFrom, hcThisMonth, hcLastDataDay, hcKey };
 }

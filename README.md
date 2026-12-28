@@ -2,6 +2,13 @@
 
 Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, Management dashboard and User Management. Static front end (GitHub Pages / any static host) talking to two Google Apps Script Web Apps.
 
+## Version 3.9.1 — Headcount: employees per store
+
+- Click a store row (or its › button) to show the store's employees under it: Section, Employee No, Employee Name, Position, Superior Name, Date Joined, Mobile No, Status. Click again to close.
+- Sales APSD is now this month, from the 1st to the latest day with sales data (e.g. "December 2026 (1–27 Dec)").
+- The list is sorted by Store when the page opens.
+- Apps Script: `getHeadcount` in `docs/apps-script/Headcount.gs` now also returns the employees of each store — replace the Headcount file and deploy a new version.
+
 ## Version 3.9.0 — Employee › Headcount
 
 - New page **Employee › Headcount** (sidebar, for Admin and users with the *Headcount* or *Employee Database* permission).

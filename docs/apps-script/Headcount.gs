@@ -1,5 +1,5 @@
 /**
- * STORE APPS — Employee › Headcount (app v3.9.0)
+ * STORE APPS — Employee › Headcount (app v3.9.1)
  * Backend action "getHeadcount".
  *
  * Returns, per store:
@@ -8,6 +8,8 @@
  *     HC Required)
  *   - SV (SV1 + SV2), ASV, CM, PT and FW counted from the "Employee Database" sheet
  *     (Section Code = Store No, Position Code). Section "NA" is left out.
+ *   - the employees of each store (Section, Employee No, Employee Name, Position,
+ *     Superior Name, Date Joined, Mobile No, Status), shown when a store row is opened
  * Sales APSD is worked out in the app from Daily Sales.
  *
  * Who may use it: Admin, or a user with TRUE in the "Headcount" or the
@@ -127,18 +129,31 @@ function getHeadcount(data) {
     var employees = empDbRead_(sheet, empDbColumns_(sheet, false));
 
     var counts = {};
+    var staff = {};
     employees.forEach(function (e) {
       var key = hcStoreKey_(e.sectionCode);
       var group = HC_POSITION_GROUP[String(e.positionCode || "").trim().toUpperCase()];
       if (!key || !group) return;
       if (!counts[key]) counts[key] = { sv: 0, asv: 0, cm: 0, pt: 0, fw: 0 };
       counts[key][group] += 1;
+      if (!staff[key]) staff[key] = [];
+      staff[key].push({
+        sectionCode: e.sectionCode,
+        employeeNo: e.employeeNo,
+        employeeName: e.employeeName,
+        positionCode: e.positionCode,
+        superiorName: e.superiorName,
+        dateJoined: e.dateJoined,
+        mobileNo: e.mobileNo,
+        employeeStatus: e.employeeStatus
+      });
     });
 
     return {
       status: true,
       stores: profile,
       counts: counts,
+      employees: staff,
       lastImport: PropertiesService.getScriptProperties().getProperty("EMPLOYEE_DB_LAST_IMPORT") || ""
     };
   } catch (err) {
