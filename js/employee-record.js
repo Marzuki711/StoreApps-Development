@@ -450,6 +450,12 @@ function initEmployeeRecord(){
 
     const file = erEl("erFile");
     erEl("erImportBtn").addEventListener("click", () => file.click());
+
+    const infoBtn = erEl("erInfoBtn"), infoPop = erEl("erInfoPop");
+    const setInfo = open => { infoPop.hidden = !open; infoBtn.setAttribute("aria-expanded", String(open)); };
+    infoBtn.addEventListener("click", e => { e.stopPropagation(); setInfo(infoPop.hidden); });
+    document.addEventListener("click", e => { if(!infoPop.hidden && !e.target.closest(".er-info")) setInfo(false); });
+    document.addEventListener("keydown", e => { if(e.key === "Escape" && !infoPop.hidden){ setInfo(false); infoBtn.focus(); } });
     file.addEventListener("change", () => erImportFile(file.files[0]));
 
     erEl("erSearch").addEventListener("input", e => { erQuery = e.target.value.trim(); erPage = 1; if(erLoaded) erRender(); });

@@ -2,6 +2,10 @@
 
 Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, Management dashboard and User Management. Static front end (GitHub Pages / any static host) talking to two Google Apps Script Web Apps.
 
+## Version 3.9.2 — Employee Record: import columns info
+
+- An info button (ⓘ) left of **Import Excel** shows the Excel columns the import reads: Employee No, Employee Name, Branch Code, Division Code, Department Code, Section Code, Position Code, Birth Date, Employee Status, Date Joined, Superior No, Email, Mobile No, National Id. Click again, click outside or press Esc to close.
+
 ## Version 3.9.1 — Headcount: employees per store
 
 - Click a store row (or its › button) to show the store's employees under it: Section, Employee No, Employee Name, Position, Superior Name, Date Joined, Mobile No, Status. Click again to close.
