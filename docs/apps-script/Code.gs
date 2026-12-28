@@ -524,9 +524,16 @@ function searchEmployee(employeeId){
 
 function getEmployeeDatabase(){
 
+  /*
+   * Returns each employee as [unit, employeeId, name, position, om, fm]
+   * (what searchEmployee() reads). Columns are found by their header in row 1
+   * (Section Code, Employee No, Employee Name, Position Code, OM, FM), so the
+   * sheet can be in any order; with no such headers, A–F are used.
+   */
+
   const cache = CacheService.getScriptCache();
 
-  const cacheData = cache.get("EMPLOYEE_DATABASE");
+  const cacheData = cache.get("EMPLOYEE_DATABASE_V2");
 
   if(cacheData){
 
@@ -540,32 +547,44 @@ function getEmployeeDatabase(){
 
   const lastRow = sheet.getLastRow();
 
-if(lastRow < 2){
+  if(lastRow < 2){
 
     return [];
 
-}
+  }
 
-// ==========================
-// READ ONLY USED RANGE
-// ==========================
+  const lastCol = Math.max(sheet.getLastColumn(), 6);
 
-const data = sheet
-    .getRange(
-        2,
-        1,
-        lastRow - 1,
-        6
-    )
-    .getDisplayValues();
+  const headers = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0]
+    .map(function(h){ return String(h || "").trim().toLowerCase().replace(/\s+/g, " "); });
 
-cache.put(
-    "EMPLOYEE_DATABASE",
-    JSON.stringify(data),
-    21600
-);
+  function col(names, fallback){
+    for(let n = 0; n < names.length; n++){
+      const i = headers.indexOf(names[n]);
+      if(i >= 0) return i;
+    }
+    return fallback;
+  }
 
-return data;
+  const idx = [
+    col(["section code", "unit"], 0),
+    col(["employee no", "employee id"], 1),
+    col(["employee name", "name"], 2),
+    col(["position code", "position"], 3),
+    col(["om"], 4),
+    col(["fm"], 5)
+  ];
+
+  const data = sheet
+    .getRange(2, 1, lastRow - 1, lastCol)
+    .getDisplayValues()
+    .map(function(row){ return idx.map(function(i){ return row[i]; }); });
+
+  try{
+    cache.put("EMPLOYEE_DATABASE_V2", JSON.stringify(data), 21600);
+  }catch(e){ /* too big for the cache: read the sheet each time */ }
+
+  return data;
 
 }
 

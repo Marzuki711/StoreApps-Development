@@ -1,6 +1,6 @@
 /*************************************************
  * STORE APPS
- * employee-record.js (v3.8.0)
+ * employee-record.js (v3.8.1)
  *
  * Employee › Employee Record.
  * Imports the HR "Profile" export (.xlsx) in the browser, shows a preview
@@ -8,7 +8,7 @@
  * getEmployeeRecords / saveEmployeeRecords, docs/apps-script/EmployeeRecord.gs).
  *
  * On import:
- *   Position      = short name of Position Code (OPS02 → OM, …)
+ *   Position Code = short name (OPS02 → OM, …)
  *   Section Code  = number after the last "-", 4 digits (FM208-735 → 0735)
  *   Superior Name = Employee Name of the Superior No
  *   OM            = Employee Name of the OM above the employee
@@ -250,7 +250,7 @@ function erBuildRecords(sheetRows){
             branchCode:     erText(get(row, "branchCode")),
             divisionCode:   erText(get(row, "divisionCode")),
             departmentCode: erText(get(row, "departmentCode")),
-            positionCode,
+            positionCode:   erPosition(positionCode),   /* saved in "Position Code": OPS02 → OM */
             superiorNo:     erPad(get(row, "superiorNo"), 8),
             superiorName:   "",
             birthDate:      erDate(get(row, "birthDate")),

@@ -2,6 +2,13 @@
 
 Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, Management dashboard and User Management. Static front end (GitHub Pages / any static host) talking to two Google Apps Script Web Apps.
 
+## Version 3.8.1 — Employee Record saves by header
+
+- Employee Record now writes every column of `Employee Database` by its header in row 1 (Employee No, Employee Name, Branch Code, Division Code, Department Code, Section Code, Position Code, Birth Date, Employee Status, Date Joined, Superior No, Superior Name, Email, Mobile No, National Id, OM, FM), so the sheet's own column order is kept. v3.8.0 assumed Section Code, Employee No, Employee Name, Position, OM, FM in A–F.
+- **Position Code** is saved as the short name (OPS02 → OM, …); no extra Position or Updated At column.
+- Manual OT Employee ID search (`getEmployeeDatabase` in `Code.gs`) also reads Section Code, Employee No, Employee Name, Position Code, OM and FM by header (A–F when the headers are missing).
+- Apps Script: replace `EmployeeRecord.gs` and `getEmployeeDatabase()` in `Code.gs`, deploy a new version.
+
 ## Version 3.8.0 — Employee Record
 
 - New page **Employee › Employee Record** (permission column **Employee Database** in the `Permissions` sheet; Admin always). The "Employee" menu label shows when the user has Attendance or Employee Database.
