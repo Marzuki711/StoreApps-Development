@@ -6,7 +6,7 @@ Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, M
 
 - Mobile No removed from the Employee Record list. The table fits the page on a laptop (names wrap to two lines when the screen is narrow, other columns stay on one line); on a phone it scrolls sideways.
 - The list shows **20 employees per page** with page buttons (‹ 1 2 3 ›) under the table; search and the position filter go back to page 1.
-- The Employee Status column is labelled **Status**.
+- Column labels: Employee Status → **Status**, Section Code → **Section** (list and import preview).
 
 ## Version 3.8.2 — Employee Record table columns
 
