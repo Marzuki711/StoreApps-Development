@@ -16,6 +16,7 @@ const APP_VIEWS = {
     "manual-ot":       { container: "otModule",                title: "Manual OT Claim", permission: "manual_ot" },
     "attendance":      { container: "attendanceContainer",     title: "Attendance",      permission: "attendance" },
     "employee-record": { container: "employeeRecordContainer", title: "Employee Record", permission: "employee_database" },
+    "headcount": { container: "headcountContainer", title: "Headcount", permission: "headcount|employee_database" },
     "user-management": { container: "userManagementContainer", title: "User Management", permission: "user_management" }
 };
 
@@ -203,6 +204,7 @@ function initRouter(){
                 "manual-ot": openManualOT,
                 "attendance": () => typeof openAttendance === "function" && openAttendance(),
                 "employee-record": () => typeof openEmployeeRecord === "function" && openEmployeeRecord(),
+                "headcount": () => typeof openHeadcount === "function" && openHeadcount(),
                 "user-management": openUserManagement
             })[target]?.();
             return;

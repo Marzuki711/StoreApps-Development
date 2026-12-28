@@ -1,0 +1,56 @@
+<!-- =========================================================
+     STORE APPS — EMPLOYEE › HEADCOUNT (v3.9.0)
+     Logic: js/headcount.js · Styles: css/modules.css (hc-*)
+     ========================================================= -->
+<div class="er-page hc-page">
+
+    <div class="page-head">
+        <div>
+            <h1 class="page-title">Headcount</h1>
+            <p class="page-sub" id="hcMeta"></p>
+        </div>
+    </div>
+
+    <div class="kpi-grid hc-kpis">
+        <article class="kpi kpi-green">
+            <div class="kpi-top"><span class="kpi-title">Headcount</span></div>
+            <strong class="kpi-value" id="hcKpiTotal">0</strong>
+            <span class="hc-kpi-sub">Total FTE <strong id="hcKpiFte">0</strong></span>
+        </article>
+        <article class="kpi kpi-blue">
+            <div class="kpi-top"><span class="kpi-title">Total Required</span></div>
+            <strong class="kpi-value" id="hcKpiReq">0</strong>
+            <span class="hc-kpi-sub">Difference <strong id="hcKpiDiff">0</strong></span>
+        </article>
+        <article class="kpi kpi-red">
+            <div class="kpi-top"><span class="kpi-title">Critical · below 4.0</span></div>
+            <strong class="kpi-value" id="hcKpiCrit">0</strong>
+            <span class="hc-kpi-sub">Short <strong id="hcKpiCritDiff">0</strong> FTE</span>
+        </article>
+        <article class="kpi kpi-amber">
+            <div class="kpi-top"><span class="kpi-title">Non Critical · 4.0+</span></div>
+            <strong class="kpi-value" id="hcKpiOk">0</strong>
+            <span class="hc-kpi-sub">Short <strong id="hcKpiOkDiff">0</strong> FTE</span>
+        </article>
+    </div>
+
+    <div class="hc-pos" id="hcPos"></div>
+
+    <section class="panel panel-flush er-panel" aria-label="Headcount by store">
+        <div class="er-toolbar">
+            <label class="sa-filter-ctl sa-filter-search er-search">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input type="search" id="hcSearch" placeholder="Search store no or name" autocomplete="off" aria-label="Search store">
+            </label>
+            <div class="er-chips" id="hcChips" role="group" aria-label="Status filter"></div>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table hc-table">
+                <thead><tr id="hcHead"></tr></thead>
+                <tbody id="hcBody"></tbody>
+                <tfoot id="hcFoot"></tfoot>
+            </table>
+        </div>
+    </section>
+
+</div>

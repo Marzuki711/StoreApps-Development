@@ -26,12 +26,12 @@ try{ if(localStorage.getItem("storeAppsSidebar")==="collapsed") document.documen
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 
 <!-- Module styles (kept), then the design system last so it wins. -->
-<link rel="stylesheet" href="css/user-management.css?v=3.8.3">
-<link rel="stylesheet" href="css/daily-sales.css?v=3.8.3">
-<link rel="stylesheet" href="css/management-dashboard.css?v=3.8.3">
-<link rel="stylesheet" href="css/app.css?v=3.8.3">
-<link rel="stylesheet" href="css/dashboard.css?v=3.8.3">
-<link rel="stylesheet" href="css/modules.css?v=3.8.3">
+<link rel="stylesheet" href="css/user-management.css?v=3.9.0">
+<link rel="stylesheet" href="css/daily-sales.css?v=3.9.0">
+<link rel="stylesheet" href="css/management-dashboard.css?v=3.9.0">
+<link rel="stylesheet" href="css/app.css?v=3.9.0">
+<link rel="stylesheet" href="css/dashboard.css?v=3.9.0">
+<link rel="stylesheet" href="css/modules.css?v=3.9.0">
 </head>
 
 <body class="is-booting">
@@ -107,7 +107,7 @@ try{ if(localStorage.getItem("storeAppsSidebar")==="collapsed") document.documen
                 <i class="fa-solid fa-chart-pie"></i><span>Reports</span><em class="app-soon">Soon</em>
             </button>
 
-            <div class="app-nav-label" data-permission="attendance|employee_database">Employee</div>
+            <div class="app-nav-label" data-permission="attendance|employee_database|headcount">Employee</div>
 
             <button class="sa-side-link" type="button" data-view="attendance" data-permission="attendance">
                 <i class="fa-solid fa-user-clock"></i><span>Attendance</span>
@@ -115,6 +115,10 @@ try{ if(localStorage.getItem("storeAppsSidebar")==="collapsed") document.documen
 
             <button class="sa-side-link" type="button" data-view="employee-record" data-permission="employee_database">
                 <i class="fa-solid fa-id-card"></i><span>Employee Record</span>
+            </button>
+
+            <button class="sa-side-link" type="button" data-view="headcount" data-permission="headcount|employee_database">
+                <i class="fa-solid fa-people-group"></i><span>Headcount</span>
             </button>
 
             <div class="app-nav-label">Administration</div>
@@ -204,6 +208,7 @@ try{ if(localStorage.getItem("storeAppsSidebar")==="collapsed") document.documen
 
             <!-- EMPLOYEE › EMPLOYEE RECORD -->
             <section id="employeeRecordContainer" class="app-view" data-view-name="employee-record" hidden></section>
+            <section id="headcountContainer" class="app-view" data-view-name="headcount" hidden></section>
 
             <!-- USER MANAGEMENT -->
             <section id="userManagementContainer" class="app-view" data-view-name="user-management" hidden></section>
@@ -348,29 +353,30 @@ try{ if(localStorage.getItem("storeAppsSidebar")==="collapsed") document.documen
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-<script src="js/config.js?v=3.8.3"></script>
-<script src="js/api.js?v=3.8.3"></script>
-<script src="js/store-dates.js?v=3.8.3"></script>
-<script src="js/ui.js?v=3.8.3"></script>
-<script src="js/roles.js?v=3.8.3"></script>
-<script src="js/router.js?v=3.8.3"></script>
-<script src="js/auth.js?v=3.8.3"></script>
-<script src="js/calculator.js?v=3.8.3"></script>
-<script src="js/save.js?v=3.8.3"></script>
-<script src="js/account.js?v=3.8.3"></script>
-<script src="js/script-search.js?v=3.8.3"></script>
-<script src="js/user-management.js?v=3.8.3"></script>
-<script src="js/daily-sales.js?v=3.8.3"></script>
-<script src="js/ds-scan.js?v=3.8.3"></script>
-<script src="js/management-dashboard.js?v=3.8.3"></script>
-<script src="js/psa-report.js?v=3.8.3"></script>
-<script src="js/home-dashboard.js?v=3.8.3"></script>
-<script src="js/attendance.js?v=3.8.3"></script>
-<script src="js/employee-record.js?v=3.8.3"></script>
-<script src="js/date-dmy.js?v=3.8.3"></script>
-<script src="js/xlsx-export.js?v=3.8.3"></script>
-<script src="js/ot-list.js?v=3.8.3"></script>
-<script src="js/script-init.js?v=3.8.3"></script>
+<script src="js/config.js?v=3.9.0"></script>
+<script src="js/api.js?v=3.9.0"></script>
+<script src="js/store-dates.js?v=3.9.0"></script>
+<script src="js/ui.js?v=3.9.0"></script>
+<script src="js/roles.js?v=3.9.0"></script>
+<script src="js/router.js?v=3.9.0"></script>
+<script src="js/auth.js?v=3.9.0"></script>
+<script src="js/calculator.js?v=3.9.0"></script>
+<script src="js/save.js?v=3.9.0"></script>
+<script src="js/account.js?v=3.9.0"></script>
+<script src="js/script-search.js?v=3.9.0"></script>
+<script src="js/user-management.js?v=3.9.0"></script>
+<script src="js/daily-sales.js?v=3.9.0"></script>
+<script src="js/ds-scan.js?v=3.9.0"></script>
+<script src="js/management-dashboard.js?v=3.9.0"></script>
+<script src="js/psa-report.js?v=3.9.0"></script>
+<script src="js/home-dashboard.js?v=3.9.0"></script>
+<script src="js/attendance.js?v=3.9.0"></script>
+<script src="js/employee-record.js?v=3.9.0"></script>
+<script src="js/headcount.js?v=3.9.0"></script>
+<script src="js/date-dmy.js?v=3.9.0"></script>
+<script src="js/xlsx-export.js?v=3.9.0"></script>
+<script src="js/ot-list.js?v=3.9.0"></script>
+<script src="js/script-init.js?v=3.9.0"></script>
 
 </body>
 </html>

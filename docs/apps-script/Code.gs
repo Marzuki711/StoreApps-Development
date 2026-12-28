@@ -436,6 +436,12 @@ case "saveEmployeeRecords":
     .createTextOutput(JSON.stringify(saveEmployeeRecords(request.data)))
     .setMimeType(ContentService.MimeType.JSON);
 
+case "getHeadcount":
+
+  return ContentService
+    .createTextOutput(JSON.stringify(getHeadcount(request.data)))
+    .setMimeType(ContentService.MimeType.JSON);
+
 
 default:
 
