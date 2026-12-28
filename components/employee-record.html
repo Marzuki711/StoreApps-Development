@@ -56,13 +56,16 @@
                         <th scope="col">Superior Name</th>
                         <th scope="col">Date Joined</th>
                         <th scope="col">Birth Date</th>
-                        <th scope="col">Employee Status</th>
+                        <th scope="col">Status</th>
                     </tr>
                 </thead>
                 <tbody id="erBody"></tbody>
             </table>
         </div>
-        <div class="er-foot" id="erCount" aria-live="polite"></div>
+        <div class="er-foot">
+            <span id="erCount" aria-live="polite"></span>
+            <nav class="er-pager" id="erPager" aria-label="Pages" hidden></nav>
+        </div>
     </section>
 
     <!-- IMPORT PREVIEW (moved to <body> when opened) -->
