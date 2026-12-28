@@ -764,3 +764,47 @@ body.er-modal-open{ overflow:hidden; }
     .er-sum strong{ font-size:18px; }
     .er-dialog-actions button{ flex:1 1 0; }
 }
+
+/* ---------- Employee › Headcount (v3.9.0) ---------- */
+.hc-kpis{ grid-template-columns:repeat(4,minmax(0,1fr)); }
+.hc-kpis .kpi-red .kpi-title{ color:#B42318; }
+.hc-kpis .kpi-amber .kpi-title{ color:#93370D; }
+.hc-kpis .kpi-value small{ font-size:.75em; font-weight:800; }
+.hc-kpi-sub{ font-size:13px; color:var(--text-2); }
+.hc-kpi-sub strong{ color:var(--ink); }
+.hc-pos{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; }
+.hc-pos-card{ background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:10px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.hc-pos-card span{ font-size:13px; font-weight:700; color:var(--text-2); }
+.hc-pos-card strong{ font-size:20px; font-weight:900; color:var(--ink); }
+.hc-table{ min-width:1000px; }
+.hc-table thead th[data-hc-sort]{ padding:0 !important; }
+.hc-table .th-sort{ padding:11px 8px; gap:4px; }
+.hc-table th:first-child .th-sort{ padding-left:18px; }
+.hc-table th:last-child .th-sort{ padding-right:18px; }
+.hc-table th.num .th-sort{ justify-content:flex-end; }
+.hc-table th.ctr .th-sort{ justify-content:center; }
+.hc-table tbody td,.hc-table tfoot td{ padding:11px 8px; }
+.hc-table td:first-child{ padding-left:18px; }
+.hc-table td:last-child{ padding-right:18px; }
+.hc-table td.num{ text-align:right; }
+.hc-table td.ctr{ text-align:center; }
+.hc-table tfoot td{ background:var(--surface-2); color:var(--ink); font-size:13px; font-weight:800; white-space:nowrap; border-top:1px solid var(--line); }
+.hc-no{ font-weight:700; color:var(--ink) !important; }
+.hc-bold{ font-weight:800; color:var(--ink) !important; }
+.hc-strong{ font-weight:700; color:var(--ink) !important; }
+.hc-muted{ color:var(--muted); }
+.hc-zero{ color:#667085; }
+.hc-neg{ color:#B42318; }
+.hc-pos-v{ color:#0B5A2C; }
+.hc-avg{ font-size:11px; font-weight:500; color:var(--text-2); }
+.hc-badge{ display:inline-block; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+.hc-badge.is-crit{ background:#FEE4E2; color:#B42318; }
+.hc-badge.is-ok{ background:#FEF0C7; color:#93370D; }
+
+@media (max-width:700px){
+    .hc-kpis{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .hc-pos{ grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; }
+    .hc-pos-card{ flex-direction:column; gap:2px; padding:8px 4px; }
+    .hc-pos-card span{ font-size:12px; }
+    .hc-pos-card strong{ font-size:18px; }
+}
