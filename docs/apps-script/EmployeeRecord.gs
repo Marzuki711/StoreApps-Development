@@ -1,13 +1,15 @@
 /**
- * STORE APPS — Employee › Employee Record (app v3.8.0)
+ * STORE APPS — Employee › Employee Record (app v3.8.1)
  * Backend actions "getEmployeeRecords" and "saveEmployeeRecords".
  *
- * Sheet "Employee Database":
- *   Columns A–F stay where searchEmployee() (Manual OT, Employee ID search) reads them:
- *     A Section Code (unit, 4 digits)   B Employee No (8 digits)   C Employee Name
- *     D Position (OM, SV1, CM, …)       E OM                       F FM
- *   The other fields are found by their header in row 1; a header that is missing is
- *   added after the last column. Any other column in the sheet is left as it is.
+ * Sheet "Employee Database": every column is found by its header in row 1, so the
+ * columns can be in any order. The headers used:
+ *   Employee No, Employee Name, Branch Code, Division Code, Department Code,
+ *   Section Code (4 digits), Position Code (OM, SV1, CM, …), Birth Date,
+ *   Employee Status, Date Joined, Superior No, Superior Name, Email, Mobile No,
+ *   National Id, OM, FM
+ * A header that is missing is added after the last column. Other columns are left
+ * as they are.
  *
  * Import = by Employee No: a row already in the sheet is replaced (only the columns
  * above), a new Employee No is added at the bottom, rows not in the file stay.
@@ -31,36 +33,38 @@
  *          .createTextOutput(JSON.stringify(saveEmployeeRecords(request.data)))
  *          .setMimeType(ContentService.MimeType.JSON);
  *
- * 3. Deploy › Manage deployments › (pencil) Edit › Version: New version › Deploy.
+ * 3. Replace getEmployeeDatabase() in Code.gs with the one in docs/apps-script/Code.gs
+ *    (it now reads the Manual OT search columns by header too).
+ * 4. Deploy › Manage deployments › (pencil) Edit › Version: New version › Deploy.
  *    Keep the same deployment so the /exec URL does not change.
  */
 
 var EMP_DB_SHEET = "Employee Database";
 
-/* [field, header written in row 1, other header names accepted] — A–F first, fixed. */
+/* [field, header written in row 1 when missing, header names accepted] */
 var EMP_DB_FIELDS = [
-  ["sectionCode",    "Section Code",    ["unit", "section code", "store"]],
-  ["employeeNo",     "Employee No",     ["employee id", "employee no", "emp no"]],
+  ["employeeNo",     "Employee No",     ["employee no", "employee id", "emp no"]],
   ["employeeName",   "Employee Name",   ["employee name", "name"]],
-  ["position",       "Position",        ["position"]],
-  ["om",             "OM",              ["om"]],
-  ["fm",             "FM",              ["fm"]],
   ["branchCode",     "Branch Code",     ["branch code"]],
   ["divisionCode",   "Division Code",   ["division code"]],
   ["departmentCode", "Department Code", ["department code"]],
-  ["positionCode",   "Position Code",   ["position code"]],
-  ["superiorNo",     "Superior No",     ["superior no"]],
-  ["superiorName",   "Superior Name",   ["superior name"]],
+  ["sectionCode",    "Section Code",    ["section code", "unit"]],
+  ["positionCode",   "Position Code",   ["position code", "position"]],
   ["birthDate",      "Birth Date",      ["birth date"]],
   ["employeeStatus", "Employee Status", ["employee status", "status"]],
   ["dateJoined",     "Date Joined",     ["date joined"]],
+  ["superiorNo",     "Superior No",     ["superior no"]],
+  ["superiorName",   "Superior Name",   ["superior name"]],
   ["email",          "Email",           ["email"]],
   ["mobileNo",       "Mobile No",       ["mobile no", "contact number"]],
   ["nationalId",     "National Id",     ["national id"]],
-  ["updatedAt",      "Updated At",      ["updated at"]]
+  ["om",             "OM",              ["om"]],
+  ["fm",             "FM",              ["fm"]]
 ];
 
-var EMP_DB_FIXED = 6; /* A–F */
+function empDbHeader_(h) {
+  return String(h || "").trim().toLowerCase().replace(/\s+/g, " ");
+}
 
 function empDbSheet_() {
   var ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
@@ -74,36 +78,32 @@ function empDbPad_(value, size) {
   return /^\d+$/.test(text) ? ("00000000" + text).slice(-Math.max(size, text.length)) : text;
 }
 
-/* Column number (1-based) of every field; adds missing headers when `create` is true. */
+/* Column number (1-based) of every field, by header; adds missing headers when `create` is true. */
 function empDbColumns_(sheet, create) {
-  var lastCol = Math.max(sheet.getLastColumn(), EMP_DB_FIXED);
-  var headers = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0]
-    .map(function (h) { return String(h || "").trim().toLowerCase(); });
+  var lastCol = Math.max(sheet.getLastColumn(), 1);
+  var headers = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(empDbHeader_);
 
   var cols = {};
+  var used = {};
   var add = [];
 
-  EMP_DB_FIELDS.forEach(function (f, i) {
-    if (i < EMP_DB_FIXED) { cols[f[0]] = i + 1; return; }
+  EMP_DB_FIELDS.forEach(function (f) {
     var found = -1;
-    for (var c = EMP_DB_FIXED; c < headers.length; c++) {
-      if (f[2].indexOf(headers[c]) >= 0) { found = c; break; }
+    for (var n = 0; n < f[2].length && found < 0; n++) {
+      for (var c = 0; c < headers.length; c++) {
+        if (!used[c] && headers[c] === f[2][n]) { found = c; break; }
+      }
     }
-    if (found >= 0) cols[f[0]] = found + 1;
+    if (found >= 0) { cols[f[0]] = found + 1; used[found] = true; }
     else add.push(f);
   });
 
-  if (create) {
-    /* Name A–F when row 1 is empty there. */
-    var fixed = sheet.getRange(1, 1, 1, EMP_DB_FIXED);
-    var fixedHeads = fixed.getDisplayValues()[0];
-    if (fixedHeads.join("") === "") {
-      fixed.setValues([EMP_DB_FIELDS.slice(0, EMP_DB_FIXED).map(function (f) { return f[1]; })]);
-    }
+  if (create && add.length) {
+    var next = headers.join("") === "" ? 0 : lastCol;
     add.forEach(function (f) {
-      lastCol += 1;
-      sheet.getRange(1, lastCol).setValue(f[1]);
-      cols[f[0]] = lastCol;
+      next += 1;
+      sheet.getRange(1, next).setValue(f[1]);
+      cols[f[0]] = next;
     });
   }
 
@@ -144,6 +144,7 @@ function empDbRead_(sheet, cols) {
       rec[f[0]] = c && c <= lastCol ? String(row[c - 1] || "").trim() : "";
     });
     rec.employeeNo = empDbPad_(rec.employeeNo, 8);
+    rec.position = rec.positionCode;
     if (rec.employeeNo) records.push(rec);
   });
 
@@ -209,7 +210,6 @@ function saveEmployeeRecords(data) {
       if (!no || seen[no]) return;
       seen[no] = true;
       rec.employeeNo = no;
-      rec.updatedAt = now;
       if (rowOf[no]) { writes.push([rowOf[no], rec]); replaced++; }
       else { writes.push([nextRow++, rec]); added++; }
     });
@@ -220,6 +220,7 @@ function saveEmployeeRecords(data) {
     /* One column at a time: other columns of the sheet are never touched. */
     EMP_DB_FIELDS.forEach(function (f) {
       var c = cols[f[0]];
+      if (!c) return;
       var range = sheet.getRange(2, c, lastRow - 1, 1);
       var values = range.getDisplayValues();
       writes.forEach(function (w) {
@@ -231,7 +232,7 @@ function saveEmployeeRecords(data) {
     });
 
     SpreadsheetApp.flush();
-    CacheService.getScriptCache().remove("EMPLOYEE_DATABASE");
+    CacheService.getScriptCache().removeAll(["EMPLOYEE_DATABASE", "EMPLOYEE_DATABASE_V2"]);
 
     var stamp = now + " · " + String(data.username || "").trim();
     PropertiesService.getScriptProperties().setProperty("EMPLOYEE_DB_LAST_IMPORT", stamp);
