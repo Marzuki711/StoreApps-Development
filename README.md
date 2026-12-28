@@ -2,6 +2,10 @@
 
 Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, Management dashboard and User Management. Static front end (GitHub Pages / any static host) talking to two Google Apps Script Web Apps.
 
+## Version 3.8.2 — Employee Record table columns
+
+- The Employee Record list shows Date Joined, Birth Date and Employee Status after Superior Name (in place of OM and FM), then Mobile No. OM and FM are still saved and shown in the import preview.
+
 ## Version 3.8.1 — Employee Record saves by header
 
 - Employee Record now writes every column of `Employee Database` by its header in row 1 (Employee No, Employee Name, Branch Code, Division Code, Department Code, Section Code, Position Code, Birth Date, Employee Status, Date Joined, Superior No, Superior Name, Email, Mobile No, National Id, OM, FM), so the sheet's own column order is kept. v3.8.0 assumed Section Code, Employee No, Employee Name, Position, OM, FM in A–F.

@@ -706,7 +706,7 @@ body.dss-open{ overflow:hidden; }
 .er-chip:hover{ border-color:var(--brand); color:var(--brand); }
 .er-chip.is-on{ background:var(--brand); border-color:var(--brand); color:#FFFFFF; }
 .er-chip:focus-visible{ outline:none; box-shadow:0 0 0 3px var(--ring); }
-.er-table{ min-width:1180px; }
+.er-table{ min-width:1080px; }
 .er-table td,.er-preview td{ white-space:nowrap; }
 .er-no{ font-weight:700; color:var(--ink); }
 .er-muted{ color:var(--text-2) !important; }
