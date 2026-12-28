@@ -10,6 +10,30 @@
             <p class="page-sub" id="erMeta">Saved in the <strong>Employee Database</strong> sheet</p>
         </div>
         <div class="page-actions">
+            <div class="er-info">
+                <button type="button" id="erInfoBtn" class="er-info-btn" aria-label="Columns needed for import" aria-expanded="false" aria-controls="erInfoPop">
+                    <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                </button>
+                <div id="erInfoPop" class="er-info-pop" role="dialog" aria-label="Columns needed for import" hidden>
+                    <strong>Excel columns</strong>
+                    <ol>
+                        <li>Employee No</li>
+                        <li>Employee Name</li>
+                        <li>Branch Code</li>
+                        <li>Division Code</li>
+                        <li>Department Code</li>
+                        <li>Section Code</li>
+                        <li>Position Code</li>
+                        <li>Birth Date</li>
+                        <li>Employee Status</li>
+                        <li>Date Joined</li>
+                        <li>Superior No</li>
+                        <li>Email</li>
+                        <li>Mobile No</li>
+                        <li>National Id</li>
+                    </ol>
+                </div>
+            </div>
             <button type="button" id="erImportBtn" class="btn-primary">
                 <i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>Import Excel
             </button>
