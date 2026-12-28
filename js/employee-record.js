@@ -47,6 +47,8 @@ let erLoading = false;
 let erLastImport = "";
 let erQuery = "";
 let erPos = "All";
+let erPage = 1;
+const ER_PAGE_SIZE = 20;
 let erPending = null;          /* { fileName, records:[…], isNew:{no:true} } */
 let erBound = false;
 
@@ -145,9 +147,10 @@ async function erLoad(){
 
 function erRenderMessage(html, isError){
     const body = erEl("erBody");
-    if(body) body.innerHTML = `<tr><td colspan="10" class="er-empty${isError ? " is-error" : ""}">${html}</td></tr>`;
+    if(body) body.innerHTML = `<tr><td colspan="9" class="er-empty${isError ? " is-error" : ""}">${html}</td></tr>`;
     const count = erEl("erCount");
     if(count) count.textContent = "";
+    erRenderPager(0);
 }
 
 function erFiltered(){
@@ -190,25 +193,56 @@ function erRender(){
         return;
     }
 
-    const rows = erFiltered();
+    const all = erFiltered();
+    const pages = Math.max(1, Math.ceil(all.length / ER_PAGE_SIZE));
+    erPage = Math.min(Math.max(1, erPage), pages);
+    const first = (erPage - 1) * ER_PAGE_SIZE;
+    const rows = all.slice(first, first + ER_PAGE_SIZE);
     const body = erEl("erBody");
 
     body.innerHTML = rows.length ? rows.map(r => `
         <tr>
             <td class="er-no">${erEsc(r.employeeNo)}</td>
-            <td>${erEsc(r.employeeName)}</td>
+            <td class="er-name">${erEsc(r.employeeName)}</td>
             <td>${r.position ? `<span class="er-pos">${erEsc(r.position)}</span>` : ""}</td>
             <td>${erEsc(r.branchCode)}</td>
             <td>${erEsc(r.sectionCode)}</td>
-            <td>${erEsc(r.superiorName) || "—"}</td>
+            <td class="er-name">${erEsc(r.superiorName) || "—"}</td>
             <td>${erEsc(r.dateJoined)}</td>
             <td>${erEsc(r.birthDate)}</td>
             <td><span class="er-status">${erEsc(erStatusText(r.employeeStatus))}</span></td>
-            <td>${erEsc(r.mobileNo)}</td>
         </tr>`).join("")
-        : `<tr><td colspan="10" class="er-empty">No employees match this search.</td></tr>`;
+        : `<tr><td colspan="9" class="er-empty">No employees match this search.</td></tr>`;
 
-    erEl("erCount").textContent = `${rows.length.toLocaleString("en-US")} of ${erRecords.length.toLocaleString("en-US")} employees`;
+    const fmt = n => n.toLocaleString("en-US");
+    const shown = all.length ? `${fmt(first + 1)}–${fmt(first + rows.length)} of ${fmt(all.length)}` : "0";
+    erEl("erCount").textContent = all.length === erRecords.length
+        ? `${shown} employees`
+        : `${shown} employees (filtered from ${fmt(erRecords.length)})`;
+    erRenderPager(pages);
+}
+
+/* Page buttons: ‹ 1 2 3 … › (first, last and two around the current page). */
+function erRenderPager(pages){
+    const pager = erEl("erPager");
+    if(!pager) return;
+    if(pages <= 1){ pager.innerHTML = ""; pager.hidden = true; return; }
+    pager.hidden = false;
+
+    const nums = [];
+    for(let p = 1; p <= pages; p++){
+        if(p === 1 || p === pages || Math.abs(p - erPage) <= 1) nums.push(p);
+        else if(nums[nums.length - 1] !== "…") nums.push("…");
+    }
+
+    const btn = (label, page, opts = {}) =>
+        `<button type="button" class="er-page-btn${opts.on ? " is-on" : ""}" data-er-page="${page}"${opts.disabled ? " disabled" : ""}` +
+        `${opts.on ? ' aria-current="page"' : ""} aria-label="${opts.aria || "Page " + page}">${label}</button>`;
+
+    pager.innerHTML =
+        btn('<i class="fa-solid fa-chevron-left" aria-hidden="true"></i>', erPage - 1, { disabled: erPage === 1, aria: "Previous page" }) +
+        nums.map(p => p === "…" ? '<span class="er-page-gap" aria-hidden="true">…</span>' : btn(p, p, { on: p === erPage })).join("") +
+        btn('<i class="fa-solid fa-chevron-right" aria-hidden="true"></i>', erPage + 1, { disabled: erPage === pages, aria: "Next page" });
 }
 
 /* ==========================================
@@ -418,12 +452,22 @@ function initEmployeeRecord(){
     erEl("erImportBtn").addEventListener("click", () => file.click());
     file.addEventListener("change", () => erImportFile(file.files[0]));
 
-    erEl("erSearch").addEventListener("input", e => { erQuery = e.target.value.trim(); if(erLoaded) erRender(); });
+    erEl("erSearch").addEventListener("input", e => { erQuery = e.target.value.trim(); erPage = 1; if(erLoaded) erRender(); });
     erEl("erChips").addEventListener("click", e => {
         const chip = e.target.closest("[data-er-pos]");
         if(!chip) return;
         erPos = chip.getAttribute("data-er-pos");
+        erPage = 1;
         erRender();
+    });
+
+    erEl("erPager").addEventListener("click", e => {
+        const b = e.target.closest("[data-er-page]");
+        if(!b || b.disabled) return;
+        erPage = Number(b.getAttribute("data-er-page"));
+        erRender();
+        erEl("erPager").querySelector(".is-on")?.focus();
+        document.querySelector(".er-panel")?.scrollIntoView({ block: "start", behavior: "smooth" });
     });
 
     erEl("erModalClose").addEventListener("click", erClose);

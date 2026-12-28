@@ -2,6 +2,12 @@
 
 Store operations platform: Home sales dashboard, Daily Sales, Manual OT Claim, Management dashboard and User Management. Static front end (GitHub Pages / any static host) talking to two Google Apps Script Web Apps.
 
+## Version 3.8.3 — Employee Record tidy list
+
+- Mobile No removed from the Employee Record list. The table fits the page on a laptop (names wrap to two lines when the screen is narrow, other columns stay on one line); on a phone it scrolls sideways.
+- The list shows **20 employees per page** with page buttons (‹ 1 2 3 ›) under the table; search and the position filter go back to page 1.
+- Column labels: Employee Status → **Status**, Section Code → **Section** (list and import preview).
+
 ## Version 3.8.2 — Employee Record table columns
 
 - The Employee Record list shows Date Joined, Birth Date and Employee Status after Superior Name (in place of OM and FM), then Mobile No. OM and FM are still saved and shown in the import preview.
